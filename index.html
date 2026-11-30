@@ -7778,6 +7778,7 @@ function _mercatLeadersListHtml(title,rows){
 // Trae (y cachea) el histórico de las empresas representativas del sector, y pinta mejores/peores
 // del periodo elegido + "Tu exposición". Se puede recalcular sin red al cambiar de periodo porque
 // el histórico (1 año) ya cubre día/semana/mes/año.
+let _mercatSectorFetching={}; // {etf:true} — evita relanzar la misma tanda de peticiones si el timeout de abajo salta antes de que termine
 async function _mercatRenderSectorDetail(etf,name){
   const panel=document.getElementById('mercat-sector-detail'); if(!panel||_mercatSectorOpen!==etf) return;
   const tickers=_SECTOR_TOP_TICKERS[etf]||[];
@@ -7785,13 +7786,32 @@ async function _mercatRenderSectorDetail(etf,name){
   if(!cached){
     panel.innerHTML=`<div style="padding:8px 2px;font-size:11px;color:var(--muted);">cargando líderes de ${name}…</div>`+_mercatExposureHtml(etf,name);
     const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-    const results=await Promise.allSettled(tickers.map(async([t,coName],i)=>{
-      if(!getTDKey()) await sleep(i*450); // escalonado para no saturar los proxies gratuitos — innecesario con key de Twelve Data
-      const h=await _mercatFetchHist(t,'1y');
-      return h&&h.closes.length>1?{t,name:coName,closes:h.closes}:null;
-    }));
-    cached=results.map(r=>r.status==='fulfilled'?r.value:null).filter(Boolean);
-    _mercatSectorCoCache[etf]=cached;
+    if(!_mercatSectorFetching[etf]){
+      _mercatSectorFetching[etf]=Promise.allSettled(tickers.map(async([t,coName],i)=>{
+        if(!getTDKey()) await sleep(i*450); // escalonado para no saturar los proxies gratuitos — innecesario con key de Twelve Data
+        const h=await _mercatFetchHist(t,'1y');
+        return h&&h.closes.length>1?{t,name:coName,closes:h.closes}:null;
+      })).then(results=>{
+        const rows=results.map(r=>r.status==='fulfilled'?r.value:null).filter(Boolean);
+        _mercatSectorCoCache[etf]=rows;
+        delete _mercatSectorFetching[etf];
+        if(_mercatSectorOpen===etf) _mercatRenderSectorDetail(etf,name); // repinta solo (ya en caché, sin más red) en cuanto termine, aunque haya sido tras el aviso de tardanza de abajo
+        return rows;
+      });
+    }
+    // Con los proxies CORS gratuitos saturados, un solo ticker puede tardar hasta ~48s (cascada de
+    // 6 intentos en fetchDailyHistory) — con varios tickers a la vez eso dejaba el panel en
+    // "cargando…" minutos enteros y parecía colgado (reportado por Jordi). Se acota la espera
+    // visible a 12s; si para entonces no ha terminado, se avisa pero se sigue esperando en segundo
+    // plano (la promesa de arriba sigue viva y repinta sola al terminar).
+    const TIMEOUT=Symbol('mercat-timeout');
+    const raced=await Promise.race([_mercatSectorFetching[etf],sleep(12000).then(()=>TIMEOUT)]);
+    if(raced===TIMEOUT){
+      if(_mercatSectorOpen!==etf) return;
+      panel.innerHTML=`<div style="padding:8px 2px;font-size:11px;color:var(--muted);">${_mercatErrMsg('Tardando más de lo normal en cargar los líderes de '+name+' — puede tardar hasta un minuto si los proxies gratuitos están saturados, y se actualizará solo')}</div>`+_mercatExposureHtml(etf,name);
+      return;
+    }
+    cached=raced;
     if(_mercatSectorOpen!==etf) return; // el usuario cerró/cambió de sector mientras cargaba
   }
   const days=_MERCAT_PERIODS[_mercatMoversPeriod].days;
