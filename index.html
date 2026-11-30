@@ -126,6 +126,8 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
 .sh{font-size:10px;color:var(--muted);margin-top:2px;}
 .scenbtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
 .scenbtn{padding:3px 10px;border-radius:20px;border:1.5px solid;background:transparent;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;}
+.mercat-period-btn{padding:4px 12px;border-radius:20px;border:1.5px solid var(--border);background:transparent;font-size:11px;font-weight:600;color:var(--sub);cursor:pointer;transition:all .15s;}
+.mercat-period-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;}
 .is-tbl{width:100%;border-collapse:collapse;font-size:11px;}
 .is-tbl th{padding:5px 6px;font-weight:700;font-size:9px;color:var(--muted);border-bottom:1.5px solid var(--border);text-transform:uppercase;letter-spacing:.05em;}
 .is-tbl td{padding:4px 6px;border-bottom:1px solid var(--border);}
@@ -1171,11 +1173,17 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
     </div>
   </div>
 
-  <!-- ── Movers: mejores y peores sectores del día ── -->
+  <!-- ── Movers: mejores y peores sectores ── -->
   <div class="card" id="mercat-movers-card" style="margin-bottom:12px;padding:12px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-      <div style="font-size:13px;font-weight:600;color:var(--text);">Sectores: mejores y peores del día</div>
-      <div style="font-size:9px;color:var(--muted);">11 sectores SPDR · variación del día · pulsa un sector para ver tu exposición</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:4px;">
+      <div style="font-size:13px;font-weight:600;color:var(--text);">Sectores: mejores y peores</div>
+      <div style="font-size:9px;color:var(--muted);">11 sectores SPDR · pulsa un sector para ver sus líderes y tu exposición</div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <button type="button" class="mercat-period-btn active" data-period="d" onclick="setMercatMoversPeriod('d')">Día</button>
+      <button type="button" class="mercat-period-btn" data-period="w" onclick="setMercatMoversPeriod('w')">Semana</button>
+      <button type="button" class="mercat-period-btn" data-period="m" onclick="setMercatMoversPeriod('m')">Mes</button>
+      <button type="button" class="mercat-period-btn" data-period="y" onclick="setMercatMoversPeriod('y')">Año</button>
     </div>
     <div id="mercat-movers-list" style="padding:4px 0;font-size:11px;color:var(--muted);">cargando…</div>
     <div id="mercat-sector-detail" style="display:none;border-top:1px solid var(--border);margin-top:8px;"></div>
@@ -7637,15 +7645,38 @@ const SECTOR_ETFS=[
   {t:'XLRE',name:'Inmobiliario'},{t:'XLC',name:'Comunicación'},
 ];
 let _mercatSectorHist={};
+// Periodo seleccionado para Movers (y para el ranking de empresas del panel de sector): se expresa
+// en sesiones (no días naturales) porque es lo que da _mercatFetchHist — semana≈5 sesiones,
+// mes≈21, año≈252 (o el histórico completo si hay menos, p.ej. una empresa recién salida a bolsa).
+const _MERCAT_PERIODS={d:{label:'Día',days:1},w:{label:'Semana',days:5},m:{label:'Mes',days:21},y:{label:'Año',days:252}};
+let _mercatMoversPeriod='d';
+function _mercatPeriodReturn(closes,days){
+  const n=closes.length; if(n<2) return null;
+  const idx=Math.max(0,n-1-Math.min(days,n-1));
+  if(idx===n-1) return null;
+  return closes[idx]>0?(closes[n-1]-closes[idx])/closes[idx]*100:null;
+}
+function _mercatRenderPeriodBtns(){
+  document.querySelectorAll('.mercat-period-btn').forEach(b=>b.classList.toggle('active',b.dataset.period===_mercatMoversPeriod));
+}
+function setMercatMoversPeriod(p){
+  if(!_MERCAT_PERIODS[p]) return;
+  _mercatMoversPeriod=p;
+  _mercatRenderPeriodBtns();
+  renderMercatMovers();
+  if(_mercatSectorOpen) _mercatRenderSectorDetail(_mercatSectorOpen,_mercatSectorOpenName); // recalcula el panel abierto con el nuevo periodo (sin re-pedir histórico, ya cacheado)
+}
 // No pide su propia cotización: lee el cierre diario de cada sector que ya ha traído Amplitud de
-// mercado (_mercatSectorHist) y calcula el cambio de hoy (último cierre vs el anterior). Antes
-// hacía 11 peticiones propias de más — justo las que agotaban la cuota del proxy gratuito y
+// mercado (_mercatSectorHist) y calcula el cambio para el periodo elegido (día/semana/mes/año).
+// Antes hacía 11 peticiones propias de más — justo las que agotaban la cuota del proxy gratuito y
 // dejaban sin datos al resto de piezas de Mercado en la misma visita.
 function renderMercatMovers(){
   const box=document.getElementById('mercat-movers-list'); if(!box) return;
+  _mercatRenderPeriodBtns();
+  const days=_MERCAT_PERIODS[_mercatMoversPeriod].days;
   const rows=SECTOR_ETFS.map(s=>{
-    const h=_mercatSectorHist[s.t]; if(!h||h.closes.length<2) return null;
-    const c=h.closes, dp=(c[c.length-1]-c[c.length-2])/c[c.length-2]*100;
+    const h=_mercatSectorHist[s.t]; if(!h) return null;
+    const dp=_mercatPeriodReturn(h.closes,days); if(dp==null) return null;
     return {...s,dp};
   }).filter(Boolean);
   if(!rows.length){ box.innerHTML='<span style="color:var(--muted);">'+_mercatErrMsg('No se pudo cargar ahora.')+'</span>'; return; }
@@ -7653,7 +7684,7 @@ function renderMercatMovers(){
   const maxAbs=Math.max(1,...rows.map(r=>Math.abs(r.dp)));
   box.innerHTML=rows.map(r=>{
     const up=r.dp>=0, w=Math.min(100,Math.abs(r.dp)/maxAbs*100);
-    return `<div data-etf="${r.t}" onclick="toggleMercatSectorDetail('${r.t}','${r.name}')" style="display:flex;align-items:center;gap:8px;padding:3px 4px;cursor:pointer;border-radius:6px;" title="Pulsa para ver tu exposición a ${r.name}">
+    return `<div data-etf="${r.t}" onclick="toggleMercatSectorDetail('${r.t}','${r.name}')" style="display:flex;align-items:center;gap:8px;padding:3px 4px;cursor:pointer;border-radius:6px;" title="Pulsa para ver sus líderes y tu exposición a ${r.name}">
       <span style="width:130px;font-size:11px;color:var(--text);flex-shrink:0;">${r.name}</span>
       <div style="flex:1;height:14px;background:var(--surface2);border-radius:3px;position:relative;overflow:hidden;">
         <div style="position:absolute;top:0;${up?'left':'right'}:0;height:100%;width:${w}%;background:${up?'#16a34a':'#dc2626'};border-radius:3px;"></div>
@@ -7676,7 +7707,25 @@ const _SECTOR_TO_SPDR={
   'E-commerce':'XLY','Salud':'XLV','Financiero':'XLF','Energía':'XLE','Industrial':'XLI',
   'Inmobiliario':'XLRE','Utilities':'XLU',
 };
-let _mercatSectorOpen=null;
+// Líderes del sector: la app no tiene (ni puede traer client-side) un screener del mercado
+// completo, así que para "3 mejores / 3 peores empresas del sector" se usa, igual que con los 11
+// SPDR, un universo manejable y fijo — grandes empresas representativas de cada sector. No es un
+// ranking exhaustivo del sector real, es una aproximación con nombres conocidos.
+const _SECTOR_TOP_TICKERS={
+  XLK:[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','Nvidia'],['AVGO','Broadcom'],['ORCL','Oracle'],['CRM','Salesforce'],['ADBE','Adobe'],['CSCO','Cisco']],
+  XLF:[['JPM','JPMorgan'],['BAC','Bank of America'],['WFC','Wells Fargo'],['GS','Goldman Sachs'],['MS','Morgan Stanley'],['V','Visa'],['MA','Mastercard'],['SPGI','S&P Global']],
+  XLE:[['XOM','ExxonMobil'],['CVX','Chevron'],['COP','ConocoPhillips'],['SLB','SLB'],['EOG','EOG Resources'],['WMB','Williams Cos.']],
+  XLV:[['LLY','Eli Lilly'],['UNH','UnitedHealth'],['JNJ','Johnson & Johnson'],['ABBV','AbbVie'],['MRK','Merck'],['TMO','Thermo Fisher']],
+  XLY:[['AMZN','Amazon'],['TSLA','Tesla'],['HD','Home Depot'],['MCD','McDonald\'s'],['NKE','Nike'],['LOW','Lowe\'s']],
+  XLP:[['PG','Procter & Gamble'],['KO','Coca-Cola'],['PEP','PepsiCo'],['WMT','Walmart'],['COST','Costco'],['PM','Philip Morris']],
+  XLI:[['CAT','Caterpillar'],['HON','Honeywell'],['UNP','Union Pacific'],['RTX','RTX'],['GE','GE Aerospace'],['BA','Boeing']],
+  XLB:[['LIN','Linde'],['SHW','Sherwin-Williams'],['FCX','Freeport-McMoRan'],['ECL','Ecolab'],['NEM','Newmont']],
+  XLU:[['NEE','NextEra Energy'],['SO','Southern Co'],['DUK','Duke Energy'],['AEP','AEP'],['EXC','Exelon']],
+  XLRE:[['PLD','Prologis'],['AMT','American Tower'],['EQIX','Equinix'],['PSA','Public Storage'],['O','Realty Income']],
+  XLC:[['GOOGL','Alphabet'],['META','Meta Platforms'],['NFLX','Netflix'],['DIS','Disney'],['TMUS','T-Mobile'],['VZ','Verizon']],
+};
+let _mercatSectorOpen=null, _mercatSectorOpenName=null;
+let _mercatSectorCoCache={}; // {etf:[{t,name,closes}]} — histórico ya traído, se reutiliza al cambiar de periodo
 function _mercatHighlightRow(etf){
   document.querySelectorAll('#mercat-movers-list [data-etf]').forEach(el=>{
     const on=el.dataset.etf===etf;
@@ -7686,22 +7735,72 @@ function _mercatHighlightRow(etf){
 function toggleMercatSectorDetail(etf,name){
   const panel=document.getElementById('mercat-sector-detail'); if(!panel) return;
   if(_mercatSectorOpen===etf){
-    _mercatSectorOpen=null; panel.style.display='none'; panel.innerHTML='';
+    _mercatSectorOpen=null; _mercatSectorOpenName=null; panel.style.display='none'; panel.innerHTML='';
     _mercatHighlightRow(null); return;
   }
-  _mercatSectorOpen=etf;
-  const companies=getAllPortfolioCompanies().filter(c=>_SECTOR_TO_SPDR[sectorBucket(c.key)]===etf);
+  _mercatSectorOpen=etf; _mercatSectorOpenName=name;
   panel.style.display='block';
-  panel.innerHTML=companies.length
-    ? `<div style="padding:8px 2px 2px;">
+  _mercatRenderSectorDetail(etf,name);
+  _mercatHighlightRow(etf);
+}
+function _mercatExposureHtml(etf,name){
+  const companies=getAllPortfolioCompanies().filter(c=>_SECTOR_TO_SPDR[sectorBucket(c.key)]===etf);
+  return companies.length
+    ? `<div style="margin-top:10px;">
         <div style="font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;">Tu exposición a ${name}</div>
         ${companies.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;cursor:pointer;" onclick="setView('analysis');setTimeout(()=>{if(DB['${c.key}'])switchCo('${c.key}');},80);" title="Abrir análisis de ${c.name}">
           <span style="font-size:11.5px;color:var(--text);">${c.name||c.key}</span>
           <span style="font-size:10px;color:var(--muted);">${c.ticker||c.key}</span>
         </div>`).join('')}
       </div>`
-    : `<div style="padding:8px 2px;font-size:11px;color:var(--amber);">No tienes ninguna posición en <b>${name}</b> — posible oportunidad de diversificación.</div>`;
-  _mercatHighlightRow(etf);
+    : `<div style="margin-top:10px;padding:2px;font-size:11px;color:var(--amber);">No tienes ninguna posición en <b>${name}</b> — posible oportunidad de diversificación.</div>`;
+}
+function _mercatLeadersListHtml(title,rows){
+  if(!rows.length) return '';
+  return `<div style="flex:1;min-width:140px;">
+    <div style="font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;">${title}</div>
+    ${rows.map(r=>{
+      const inDb=!!DB[r.t], up=r.dp>=0;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;${inDb?'cursor:pointer;':''}" ${inDb?`onclick="setView('analysis');setTimeout(()=>{switchCo('${r.t}');},80);"`:''} title="${r.name} (${r.t})">
+      <span style="font-size:11.5px;color:var(--text);">${r.name}</span>
+      <b style="font-size:11px;color:${up?'var(--green)':'var(--red)'};white-space:nowrap;margin-left:8px;">${(up?'+':'')+r.dp.toFixed(1)}%</b>
+    </div>`;
+    }).join('')}
+  </div>`;
+}
+// Trae (y cachea) el histórico de las empresas representativas del sector, y pinta mejores/peores
+// del periodo elegido + "Tu exposición". Se puede recalcular sin red al cambiar de periodo porque
+// el histórico (1 año) ya cubre día/semana/mes/año.
+async function _mercatRenderSectorDetail(etf,name){
+  const panel=document.getElementById('mercat-sector-detail'); if(!panel||_mercatSectorOpen!==etf) return;
+  const tickers=_SECTOR_TOP_TICKERS[etf]||[];
+  let cached=_mercatSectorCoCache[etf];
+  if(!cached){
+    panel.innerHTML=`<div style="padding:8px 2px;font-size:11px;color:var(--muted);">cargando líderes de ${name}…</div>`+_mercatExposureHtml(etf,name);
+    const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    const results=await Promise.allSettled(tickers.map(async([t,coName],i)=>{
+      if(!getTDKey()) await sleep(i*450); // escalonado para no saturar los proxies gratuitos — innecesario con key de Twelve Data
+      const h=await _mercatFetchHist(t,'1y');
+      return h&&h.closes.length>1?{t,name:coName,closes:h.closes}:null;
+    }));
+    cached=results.map(r=>r.status==='fulfilled'?r.value:null).filter(Boolean);
+    _mercatSectorCoCache[etf]=cached;
+    if(_mercatSectorOpen!==etf) return; // el usuario cerró/cambió de sector mientras cargaba
+  }
+  const days=_MERCAT_PERIODS[_mercatMoversPeriod].days;
+  const rows=cached.map(c=>{ const dp=_mercatPeriodReturn(c.closes,days); return dp==null?null:{t:c.t,name:c.name,dp}; }).filter(Boolean);
+  rows.sort((a,b)=>b.dp-a.dp);
+  const best=rows.slice(0,3);
+  // "si lo considera sensible": con menos de 4 nombres con datos, mostrar peores sería casi
+  // repetir los mejores en otro orden, así que se omite ese bloque.
+  const worst=rows.length>=4?[...rows].slice(-3).reverse():[];
+  const leadersHtml=rows.length
+    ? `<div style="display:flex;gap:16px;flex-wrap:wrap;padding:8px 2px 0;">
+        ${_mercatLeadersListHtml('Mejores del sector',best)}
+        ${worst.length?_mercatLeadersListHtml('Peores del sector',worst):''}
+      </div>`
+    : `<div style="padding:8px 2px;font-size:11px;color:var(--muted);">${_mercatErrMsg('No se pudo cargar el ranking de empresas ahora.')}</div>`;
+  panel.innerHTML=leadersHtml+_mercatExposureHtml(etf,name);
 }
 
 // Amplitud de mercado: % de sectores por encima de su media de 50/200 sesiones, y cuántos están
