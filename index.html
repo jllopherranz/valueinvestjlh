@@ -2912,6 +2912,13 @@ const ADR_RATIO={TSM:5,'TSM.US':5,BABA:8,'PDD':4,'INFY':1,'HDB':3};
 // la de valoración. Si no se ha fijado ninguna, se sigue usando la misma de siempre (sin cambios
 // para el resto de empresas).
 let _posQuotes={}, _posFetching={};
+// Declarado aquí (no junto al resto de `let _cartera*` más abajo) porque priceForKey() puede
+// ejecutarse ya durante el arranque: switchCo (en el IIFE de init) -> showTab -> rResumen ->
+// rMiPosicion -> posPriceCur -> priceForKey, antes de que el bloque de CARTERA más abajo en el
+// archivo llegue a declararlo — con `let` eso es un TDZ (ReferenceError) si el usuario tiene
+// posición guardada en la empresa con la que arranca la app, y rompía TODO el init (índices,
+// cartera y noticias se quedaban "cargando" para siempre al no completarse el IIFE).
+let _carteraPrices={};
 function posSymFor(key){
   let ov=null; try{ov=localStorage.getItem('vi_possym_'+key);}catch(e){}
   return (ov&&ov.trim())?ov.trim().toUpperCase():null;
@@ -9349,7 +9356,7 @@ function updateDashCoRow(key,price,pct,change){
 // CARTERA — Portfolio view + Excel import
 // ═══════════════════════════════════════════════════════════════════
 
-let _carteraPrices={};
+// _carteraPrices se declara arriba, junto a posPriceCur/priceForKey (ver comentario allí) — no repetir aquí.
 let _cartTotal=0;          // valor total de las posiciones (divisa base) — base de los pesos
 let _carteraMultiples={per:30,evf:28,eveb:22,evei:26};
 let _carteraMultiplesReady=false;
