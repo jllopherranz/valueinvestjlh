@@ -7818,13 +7818,10 @@ async function _mercatRenderSectorDetail(etf,name){
   const rows=cached.map(c=>{ const dp=_mercatPeriodReturn(c.closes,days); return dp==null?null:{t:c.t,name:c.name,dp}; }).filter(Boolean);
   rows.sort((a,b)=>b.dp-a.dp);
   const best=rows.slice(0,3);
-  // "si lo considera sensible": con menos de 4 nombres con datos, mostrar peores sería casi
-  // repetir los mejores en otro orden, así que se omite ese bloque.
-  const worst=rows.length>=4?[...rows].slice(-3).reverse():[];
+  // Solo "mejores" (pedido explícito de Jordi: olvidar las peores).
   const leadersHtml=rows.length
     ? `<div style="display:flex;gap:16px;flex-wrap:wrap;padding:8px 2px 0;">
         ${_mercatLeadersListHtml('Mejores del sector',best)}
-        ${worst.length?_mercatLeadersListHtml('Peores del sector',worst):''}
       </div>`
     : `<div style="padding:8px 2px;font-size:11px;color:var(--muted);">${_mercatErrMsg('No se pudo cargar el ranking de empresas ahora.')}</div>`;
   panel.innerHTML=leadersHtml+_mercatExposureHtml(etf,name);
