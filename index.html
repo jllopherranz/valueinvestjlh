@@ -7671,8 +7671,7 @@ function setMercatMoversPeriod(p){
   _mercatMoversPeriod=p;
   _mercatRenderPeriodBtns();
   renderMercatMovers();
-  // El panel de detalle de sector (enlace a TradingView + "Tu exposición") no depende del
-  // periodo — solo el ranking de los 11 sectores de arriba, ya repintado por renderMercatMovers().
+  if(_mercatSectorOpen) _mercatRenderSectorDetail(_mercatSectorOpen,_mercatSectorOpenName); // recalcula el panel abierto con el nuevo periodo (sin re-pedir histórico, ya cacheado)
 }
 // No pide su propia cotización: lee el cierre diario de cada sector que ya ha traído Amplitud de
 // mercado (_mercatSectorHist) y calcula el cambio para el periodo elegido (día/semana/mes/año).
@@ -7715,17 +7714,25 @@ const _SECTOR_TO_SPDR={
   'E-commerce':'XLY','Salud':'XLV','Financiero':'XLF','Energía':'XLE','Industrial':'XLI',
   'Inmobiliario':'XLRE','Utilities':'XLU',
 };
-// Líderes del sector: pedirlos empresa a empresa con los mismos proxies CORS gratuitos que el
-// resto de Mercado se quedaba colgado minutos enteros si estaban saturados (ver #77) — Jordi pidió
-// usar en su lugar el propio mapa de TradingView de arriba. No es posible: ese widget corre en un
-// iframe de otro origen (cross-origin) y la versión gratuita no expone ni los datos por bloque ni
-// eventos de clic, así que JS no puede leer ahí "qué empresas suben más". La alternativa más
-// cercana es enlazar a la ficha de "Componentes" de TradingView del ETF del sector (todas las
-// SPDR Sector ETFs cotizan en NYSE Arca, que TradingView sigue listando como «AMEX»): esa página
-// la sirve TradingView con sus propios datos en vivo, ordenable por variación — sin pedir nada
-// nosotros. Se abandona también el bloque de "peores" (pedido explícito de Jordi).
-function _mercatTvComponentsUrl(etf){ return 'https://www.tradingview.com/symbols/AMEX-'+etf+'/components/'; }
+// Líderes del sector: la app no tiene (ni puede traer client-side) un screener del mercado
+// completo, así que para "3 mejores / 3 peores empresas del sector" se usa, igual que con los 11
+// SPDR, un universo manejable y fijo — grandes empresas representativas de cada sector. No es un
+// ranking exhaustivo del sector real, es una aproximación con nombres conocidos.
+const _SECTOR_TOP_TICKERS={
+  XLK:[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','Nvidia'],['AVGO','Broadcom'],['ORCL','Oracle'],['CRM','Salesforce'],['ADBE','Adobe'],['CSCO','Cisco']],
+  XLF:[['JPM','JPMorgan'],['BAC','Bank of America'],['WFC','Wells Fargo'],['GS','Goldman Sachs'],['MS','Morgan Stanley'],['V','Visa'],['MA','Mastercard'],['SPGI','S&P Global']],
+  XLE:[['XOM','ExxonMobil'],['CVX','Chevron'],['COP','ConocoPhillips'],['SLB','SLB'],['EOG','EOG Resources'],['WMB','Williams Cos.']],
+  XLV:[['LLY','Eli Lilly'],['UNH','UnitedHealth'],['JNJ','Johnson & Johnson'],['ABBV','AbbVie'],['MRK','Merck'],['TMO','Thermo Fisher']],
+  XLY:[['AMZN','Amazon'],['TSLA','Tesla'],['HD','Home Depot'],['MCD','McDonald\'s'],['NKE','Nike'],['LOW','Lowe\'s']],
+  XLP:[['PG','Procter & Gamble'],['KO','Coca-Cola'],['PEP','PepsiCo'],['WMT','Walmart'],['COST','Costco'],['PM','Philip Morris']],
+  XLI:[['CAT','Caterpillar'],['HON','Honeywell'],['UNP','Union Pacific'],['RTX','RTX'],['GE','GE Aerospace'],['BA','Boeing']],
+  XLB:[['LIN','Linde'],['SHW','Sherwin-Williams'],['FCX','Freeport-McMoRan'],['ECL','Ecolab'],['NEM','Newmont']],
+  XLU:[['NEE','NextEra Energy'],['SO','Southern Co'],['DUK','Duke Energy'],['AEP','AEP'],['EXC','Exelon']],
+  XLRE:[['PLD','Prologis'],['AMT','American Tower'],['EQIX','Equinix'],['PSA','Public Storage'],['O','Realty Income']],
+  XLC:[['GOOGL','Alphabet'],['META','Meta Platforms'],['NFLX','Netflix'],['DIS','Disney'],['TMUS','T-Mobile'],['VZ','Verizon']],
+};
 let _mercatSectorOpen=null, _mercatSectorOpenName=null;
+let _mercatSectorCoCache={}; // {etf:[{t,name,closes}]} — histórico ya traído, se reutiliza al cambiar de periodo
 function _mercatHighlightRow(etf){
   document.querySelectorAll('#mercat-movers-list [data-etf]').forEach(el=>{
     const on=el.dataset.etf===etf;
@@ -7740,7 +7747,7 @@ function toggleMercatSectorDetail(etf,name){
   }
   _mercatSectorOpen=etf; _mercatSectorOpenName=name;
   panel.style.display='block';
-  _mercatRenderSectorDetail(etf,name); // síncrono: sin red, no puede quedarse "cargando"
+  _mercatRenderSectorDetail(etf,name);
   _mercatHighlightRow(etf);
 }
 function _mercatExposureHtml(etf,name){
@@ -7755,16 +7762,69 @@ function _mercatExposureHtml(etf,name){
       </div>`
     : `<div style="margin-top:10px;padding:2px;font-size:11px;color:var(--amber);">No tienes ninguna posición en <b>${name}</b> — posible oportunidad de diversificación.</div>`;
 }
-// Pinta el enlace a los "Componentes" del ETF del sector en TradingView (mejores empresas, con
-// datos en vivo de TradingView, ordenable allí mismo) + "Tu exposición". Nada de red propia — ver
-// el comentario de más arriba sobre por qué no se puede leer el mapa embebido.
-function _mercatRenderSectorDetail(etf,name){
+function _mercatLeadersListHtml(title,rows){
+  if(!rows.length) return '';
+  return `<div style="flex:1;min-width:140px;">
+    <div style="font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;">${title}</div>
+    ${rows.map(r=>{
+      const inDb=!!DB[r.t], up=r.dp>=0;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;${inDb?'cursor:pointer;':''}" ${inDb?`onclick="setView('analysis');setTimeout(()=>{switchCo('${r.t}');},80);"`:''} title="${r.name} (${r.t})">
+      <span style="font-size:11.5px;color:var(--text);">${r.name}</span>
+      <b style="font-size:11px;color:${up?'var(--green)':'var(--red)'};white-space:nowrap;margin-left:8px;">${(up?'+':'')+r.dp.toFixed(1)}%</b>
+    </div>`;
+    }).join('')}
+  </div>`;
+}
+// Trae (y cachea) el histórico de las empresas representativas del sector, y pinta mejores/peores
+// del periodo elegido + "Tu exposición". Se puede recalcular sin red al cambiar de periodo porque
+// el histórico (1 año) ya cubre día/semana/mes/año.
+let _mercatSectorFetching={}; // {etf:true} — evita relanzar la misma tanda de peticiones si el timeout de abajo salta antes de que termine
+async function _mercatRenderSectorDetail(etf,name){
   const panel=document.getElementById('mercat-sector-detail'); if(!panel||_mercatSectorOpen!==etf) return;
-  const url=_mercatTvComponentsUrl(etf);
-  panel.innerHTML=`<div style="padding:8px 2px 0;">
-      <a href="${url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#2563eb;text-decoration:none;border:1.5px solid #2563eb55;border-radius:9px;padding:6px 12px;">Ver mejores empresas de ${name} en TradingView ↗</a>
-      <div style="font-size:9px;color:var(--muted);margin-top:5px;">Componentes de ${etf}, con datos en vivo de TradingView — ordénalos allí por variación.</div>
-    </div>`+_mercatExposureHtml(etf,name);
+  const tickers=_SECTOR_TOP_TICKERS[etf]||[];
+  let cached=_mercatSectorCoCache[etf];
+  if(!cached){
+    panel.innerHTML=`<div style="padding:8px 2px;font-size:11px;color:var(--muted);">cargando líderes de ${name}…</div>`+_mercatExposureHtml(etf,name);
+    const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    if(!_mercatSectorFetching[etf]){
+      _mercatSectorFetching[etf]=Promise.allSettled(tickers.map(async([t,coName],i)=>{
+        if(!getTDKey()) await sleep(i*450); // escalonado para no saturar los proxies gratuitos — innecesario con key de Twelve Data
+        const h=await _mercatFetchHist(t,'1y');
+        return h&&h.closes.length>1?{t,name:coName,closes:h.closes}:null;
+      })).then(results=>{
+        const rows=results.map(r=>r.status==='fulfilled'?r.value:null).filter(Boolean);
+        _mercatSectorCoCache[etf]=rows;
+        delete _mercatSectorFetching[etf];
+        if(_mercatSectorOpen===etf) _mercatRenderSectorDetail(etf,name); // repinta solo (ya en caché, sin más red) en cuanto termine, aunque haya sido tras el aviso de tardanza de abajo
+        return rows;
+      });
+    }
+    // Con los proxies CORS gratuitos saturados, un solo ticker puede tardar hasta ~48s (cascada de
+    // 6 intentos en fetchDailyHistory) — con varios tickers a la vez eso dejaba el panel en
+    // "cargando…" minutos enteros y parecía colgado (reportado por Jordi). Se acota la espera
+    // visible a 12s; si para entonces no ha terminado, se avisa pero se sigue esperando en segundo
+    // plano (la promesa de arriba sigue viva y repinta sola al terminar).
+    const TIMEOUT=Symbol('mercat-timeout');
+    const raced=await Promise.race([_mercatSectorFetching[etf],sleep(12000).then(()=>TIMEOUT)]);
+    if(raced===TIMEOUT){
+      if(_mercatSectorOpen!==etf) return;
+      panel.innerHTML=`<div style="padding:8px 2px;font-size:11px;color:var(--muted);">${_mercatErrMsg('Tardando más de lo normal en cargar los líderes de '+name+' — puede tardar hasta un minuto si los proxies gratuitos están saturados, y se actualizará solo')}</div>`+_mercatExposureHtml(etf,name);
+      return;
+    }
+    cached=raced;
+    if(_mercatSectorOpen!==etf) return; // el usuario cerró/cambió de sector mientras cargaba
+  }
+  const days=_MERCAT_PERIODS[_mercatMoversPeriod].days;
+  const rows=cached.map(c=>{ const dp=_mercatPeriodReturn(c.closes,days); return dp==null?null:{t:c.t,name:c.name,dp}; }).filter(Boolean);
+  rows.sort((a,b)=>b.dp-a.dp);
+  const best=rows.slice(0,3);
+  // Solo "mejores" (pedido explícito de Jordi: olvidar las peores).
+  const leadersHtml=rows.length
+    ? `<div style="display:flex;gap:16px;flex-wrap:wrap;padding:8px 2px 0;">
+        ${_mercatLeadersListHtml('Mejores del sector',best)}
+      </div>`
+    : `<div style="padding:8px 2px;font-size:11px;color:var(--muted);">${_mercatErrMsg('No se pudo cargar el ranking de empresas ahora.')}</div>`;
+  panel.innerHTML=leadersHtml+_mercatExposureHtml(etf,name);
 }
 
 // Amplitud de mercado: % de sectores por encima de su media de 50/200 sesiones, y cuántos están
