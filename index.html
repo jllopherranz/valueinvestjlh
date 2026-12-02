@@ -10844,6 +10844,21 @@ async function fetchDailyHistory(ticker,range){
   }
   return null;
 }
+// Fallback sin proxy: Finnhub soporta CORS directo, así que si los 6 proxies de Yahoo fallan a la
+// vez (se caen o empiezan a cobrar sin aviso, ver fetchDailyHistory) probamos aquí como último
+// recurso. Requiere que el usuario tenga puesta su key de Finnhub; cubre sobre todo tickers de EE.UU.
+async function fetchDailyHistoryFinnhub(fhTicker,apiKey){
+  if(!fhTicker||!apiKey) return null;
+  try{
+    const to=Math.floor(Date.now()/1000), from=to-10*365*86400;
+    const url=`https://finnhub.io/api/v1/stock/candle?symbol=${encodeURIComponent(fhTicker)}&resolution=D&from=${from}&to=${to}&token=${apiKey}`;
+    const r=await fetch(url,{signal:AbortSignal.timeout(8000)});
+    if(!r.ok) return null;
+    const d=await r.json();
+    if(d.s!=='ok'||!Array.isArray(d.c)||!d.c.length) return null;
+    return {closes:d.c,times:d.t,volumes:Array.isArray(d.v)?d.v:d.c.map(()=>0)};
+  }catch(e){ return null; }
+}
 function _sma(a,n){if(!a||a.length<n)return null;let s=0;for(let i=a.length-n;i<a.length;i++)s+=a[i];return s/n;}
 function _rsi(a,n){n=n||14;if(!a||a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];if(d>=0)g+=d;else l-=d;}const rs=l===0?100:g/l;return 100-100/(1+rs);}
 function computeTechnicals(closes){
@@ -10862,6 +10877,11 @@ async function renderTechnicals(){
     const cat=catalogFor(key)||catalogFor(co.ticker);
     const adr=cat&&cat.tv?cat.tv.split(':').pop():null; // "NYSE:TSM" → "TSM"
     if(adr&&adr!==sym){ const h2=await fetchDailyHistory(adr,'10y'); if(h2&&h2.closes.length>=30) hist=h2; }
+  }
+  // Último fallback: si los proxies de Yahoo fallaron todos, intenta Finnhub directo (sin proxy)
+  if(!hist||hist.closes.length<30){
+    const h3=await fetchDailyHistoryFinnhub(co.finnhubTicker||co.ticker||key,getFinnhubKey());
+    if(h3&&h3.closes.length>=30) hist=h3;
   }
   const box2=document.getElementById('tech-box');
   if(!box2||coKeyOf(co)!==key) return;                 // el usuario cambió de empresa/pestaña
