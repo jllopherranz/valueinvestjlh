@@ -2564,6 +2564,29 @@ NBIS:{exchange:'NASDAQ',
   risks:'Negocio aún <strong>no rentable en términos GAAP</strong> (pérdida neta de $190,4M en 2T 2026) · <strong>Capex masivo previsto para 2026</strong> ($20.000-25.000M) que exige financiación externa continua · <strong>Alta concentración de ingresos en pocos clientes ancla</strong> (Microsoft, Meta) · Competencia de <strong>CoreWeave y de los hyperscalers</strong> (AWS, Azure, Google Cloud), que también construyen su propia capacidad de IA · Origen corporativo en Yandex N.V. — la escisión del negocio ruso en 2024 es reciente y añade complejidad de gobernanza',
   tvInterval:'W',
 },
+MELI:{exchange:'NASDAQ',
+  businessLines:[
+    {pct:57,name:'Commerce (Marketplace)',desc:'Marketplace de eCommerce + logística propia (Mercado Envíos) + publicidad. GMV de $19.900M en el 4T 2025 (+37% interanual), 83M de compradores únicos.'},
+    {pct:43,name:'Fintech (Mercado Pago)',desc:'Pagos, cuenta digital y Mercado Crédito. TPV de $83.700M en el 4T 2025 (+42% interanual). El crédito es el segmento de mayor crecimiento (+62% interanual la cartera).'},
+  ],
+  descRich:`<strong class="ficha-keyword" style="border-color:#ffe600">MercadoLibre</strong> es el líder de <strong class="ficha-keyword" style="border-color:#ffe600">eCommerce y fintech</strong> en Latinoamérica (Brasil, México, Argentina), con un modelo que combina marketplace, logística propia (<strong>Mercado Envíos</strong>) y una plataforma financiera completa (<strong class="ficha-keyword" style="border-color:#ffe600">Mercado Pago</strong>: pagos, cuenta digital y crédito al consumo/comercio). Los ingresos crecen con fuerza (+45% interanual en el 3T 2026), pero el <strong>margen EBIT se ha comprimido</strong> del 12,7% en el ejercicio 2024 al 6,3% en el 3T 2026, por la inversión en envío gratuito, nuevos centros logísticos y promociones para defender cuota frente a <strong class="ficha-keyword" style="border-color:#ee4d2d">Shopee</strong>. Mercado Crédito es el motor de crecimiento más rápido: su cartera subió un +62% interanual hasta $17.900M en el 3T 2026.`,
+  position:'#1',positionLabel:'eCommerce y fintech — Latinoamérica',share:'~28-30% eCommerce LatAm (estimado, sin fuente oficial única)',
+  subsectors:[
+    {rank:'#1',sector:'eCommerce LatAm (conjunto)',share:'~28-30% (estimado)',note:'Shopee ya lidera en volumen de pedidos en Brasil según varios análisis de 2025'},
+    {rank:'#2',sector:'Uso de app de eCommerce en Brasil',share:'2º lugar',note:'Shopee superó a MercadoLibre en ranking de uso de app (SimilarWeb, 2025) con una estrategia de precio muy agresiva'},
+    {rank:'Líder',sector:'Fintech / pagos digitales LatAm (Mercado Pago)',share:'TPV $83.700M en el 4T 2025 (+42% interanual)',note:'Compite con Nubank por cuota de cartera digital y crédito'},
+  ],
+  rival:{name:'Shopee (Sea Limited)',ticker:'SE',color:'#ee4d2d',
+    why:['Ha escalado de forma muy agresiva en Brasil en apenas cinco años y ya lidera en volumen de pedidos según varios análisis de 2025','Superó a MercadoLibre en el ranking de uso de app en Brasil (SimilarWeb) apoyándose en una estrategia de precios muy agresiva','La presión de precios de Shopee obliga a MercadoLibre a ofrecer envío gratis y más promociones, lo que ha comprimido su margen EBIT (del 12,7% al 6,3% en dos años)']},
+  catalysts:[
+    {icon:'💳',title:'Mercado Crédito — cartera +62% interanual',color:'#16a34a',text:'La cartera de crédito creció un 62% interanual hasta $17.900M en el 3T 2026 — el segmento de mayor crecimiento y con mejor take rate. Catalizador clave si la calidad de la cartera se mantiene en un ciclo económico adverso.'},
+    {icon:'📦',title:'Guerra de envíos gratis y logística',color:'#d97706',text:'La inversión en nuevos centros logísticos y el envío gratuito antes de la temporada alta están comprimiendo el margen a corto plazo — una apuesta por defender cuota frente a Shopee y Amazon.'},
+    {icon:'🌎',title:'Expansión de Mercado Pago en Brasil y México',color:'#1e3a5f',text:'Los ingresos de Mercado Pago crecieron un 61% interanual en el 4T 2025 — sigue ganando cuenta digital y TPV frente a Nubank, con recorrido de monetización adicional.'},
+  ],
+  risks:'Compresión de márgenes reciente (EBIT del 12,7% en 2024 al 6,3% en el 3T 2026) por envío gratis y promociones · Competencia muy agresiva de Shopee (ya líder en volumen de pedidos en Brasil) y presión creciente de Amazon y Temu · Riesgo cambiario y macro en Argentina y Brasil, economías históricamente volátiles · La "deuda" del balance incluye la financiación de la cartera de crédito a clientes — no es deuda corporativa comparable y complica cualquier análisis de apalancamiento · Calidad de la cartera de crédito sin testear todavía en un ciclo de recesión (crecimiento del 62% interanual es muy agresivo)',
+  lastQ:{label:'3T 2026',salesYoY:+45,epsYoY:+6.4,salesVal:'$10.750M',epsVal:'$8,83 (diluido)'},
+  tvInterval:'W',
+},
 };
 
 // ── LOGOS ──
@@ -8509,6 +8532,7 @@ const CATALOG={
   SNOW:{name:'Snowflake',domain:'snowflake.com',color:'#29b5e8',sector:'Datos / Cloud'},
   PANW:{name:'Palo Alto Networks',domain:'paloaltonetworks.com',color:'#f04e23',sector:'Ciberseguridad'},
   NBIS:{name:'Nebius Group',domain:'nebius.com',color:'#052b42',sector:'Cloud IA / Infraestructura GPU',tv:'NASDAQ:NBIS'},
+  MELI:{name:'MercadoLibre',domain:'mercadolibre.com',color:'#ffe600',sector:'eCommerce / Fintech (LatAm)'},
 };
 const LOGO_DOMAINS={CSU:'csisoftware.com',ASML:'asml.com',AMZN:'amazon.com',MSFT:'microsoft.com',AAPL:'apple.com',GOOGL:'google.com',META:'meta.com',NVDA:'nvidia.com',WDC:'westerndigital.com',AMD:'amd.com',NFLX:'netflix.com',STX:'seagate.com',V:'visa.com'};
 // Variantes de ticker que apuntan a la misma empresa del catálogo (ADR, bolsa local, etc.)
