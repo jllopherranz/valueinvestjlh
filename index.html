@@ -457,6 +457,11 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
 /* Tabla congelada: la fila de conceptos (arriba) y la columna Empresa (izquierda) no se mueven
    al desplazar la tabla — imprescindible en el móvil, donde no cabe todo el ancho. */
 .cartera-scroll{overflow:auto;max-height:78vh;-webkit-overflow-scrolling:touch;}
+/* Pista de que hay más columnas a la derecha (el ancho no cabe en pantallas estrechas) — solo un
+   degradado sutil, sin flecha ni texto, para no añadir más ruido visual. */
+@media(max-width:760px){
+  .cartera-scroll{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);}
+}
 .cartera-tbl th{position:sticky;top:0;z-index:3;}
 .cartera-tbl tr:not(.cart-grp) td:first-child{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:1px 0 0 var(--border);}
 .cartera-tbl th:first-child{left:0;z-index:4;box-shadow:1px 0 0 var(--border);}
