@@ -593,6 +593,11 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
    demasiado pequeño para leer/tocar en el móvil real) — cada tamaño de pantalla pide solo lo
    necesario para caber, sin pasarse de pequeño. */
 @media (max-width:480px){
+  .sens-row{gap:4px 10px !important;}
+  .sens-row>div:first-child{width:100% !important;}
+  .sens-row>div:nth-child(2){flex:1 1 auto !important;order:1;}
+  .sens-row>div:nth-child(3){width:auto !important;order:2;}
+  .sens-row>div:nth-child(4){width:auto !important;order:3;}
   .val-dot{margin-top:-4px;}
   .val-dot.up{margin-top:0;margin-bottom:-4px;}
   .val-dot .pt{width:8px;height:8px;}
@@ -6453,7 +6458,7 @@ function rEscenarios(){
   ${sn.ok?`<div class="card" style="margin-bottom:12px;">
     <div class="ctitle">Sensibilidad — qué supuesto manda
       <span style="font-size:9px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;">moviendo cada palanca ±20%</span></div>
-    ${sn.filas.map(f=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;">
+    ${sn.filas.map(f=>`<div class="sens-row" style="display:flex;align-items:center;gap:10px;margin-bottom:7px;flex-wrap:wrap;">
       <div style="width:190px;flex-shrink:0;font-size:11.5px;color:var(--text);font-weight:600;">${f.n}</div>
       <div style="flex:1;height:14px;background:var(--surface2);border-radius:4px;position:relative;overflow:hidden;min-width:80px;">
         <div style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100,f.rango/Math.max(sn.max,1)*100)}%;background:linear-gradient(90deg,var(--navy),var(--blue));"></div></div>
