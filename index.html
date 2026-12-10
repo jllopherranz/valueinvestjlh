@@ -4958,6 +4958,7 @@ function showTab(tab){
   else if(tab==='datos') el.innerHTML=rDatosAnalisis();
   else if(tab==='valoracion') el.innerHTML=rValoracion();
   else if(tab==='tecnico') el.innerHTML=rTecnico();
+  else if(tab==='comparables') el.innerHTML=rComparables();
   else if(tab==='proyecciones') el.innerHTML=rProyecciones();
   else if(tab==='moat') el.innerHTML=rMoat();
   else if(tab==='dcf') el.innerHTML=rDCF();
@@ -6764,6 +6765,74 @@ function rProyecciones(){
 
   </div>`;
 }
+
+// ═══════════════════════════════════════════════════════════════════
+// COMPARABLES (v1) — frente a las empresas de tu propia cartera/Excel
+// que comparten sector, con los múltiplos y márgenes que ya calculamos
+// (sin llamadas nuevas: usa DB tal cual está cargado).
+// ═══════════════════════════════════════════════════════════════════
+function rComparables(){
+  const key=coKeyOf(co);
+  const bucket=sectorBucket(key);
+  if(!bucket) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.6;">No se ha podido determinar el sector de ${co.name} para buscar comparables. Revisa el campo "sector" al importar la empresa.</div></div>`;
+  const peerKeys=Object.keys(DB).filter(k=>DB[k]!==co && !HIDDEN.has(k) && sectorBucket(k)===bucket);
+  const toRow=(c,isCur)=>{
+    const per=c.med5PER||c.medPER, evEbitda=c.med5EvEbitda||c.medEvEbitda;
+    const ebitM=c.ebitM&&c.ebitM[9], roic=c.roic&&c.roic[9];
+    return{key:coKeyOf(c),name:c.name,ticker:c.ticker,per,evEbitda,ebitM,roic,isCur};
+  };
+  const curRow=toRow(co,true);
+  const peerRows=peerKeys.map(k=>toRow(DB[k],false)).filter(r=>r.per!=null||r.evEbitda!=null);
+  if(!peerRows.length) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.6;"><b>Sin comparables todavía.</b> No hay otra empresa en tu cartera clasificada en el mismo sector (${bucket}) con múltiplos calculados. Añade alguna más de ${bucket} para activar esta vista — por ahora solo comparamos entre las empresas que ya tienes en tu Excel.</div></div>`;
+  const medPer=_median(peerRows.map(r=>r.per)), medEvEbitda=_median(peerRows.map(r=>r.evEbitda));
+  const valLabel=(v,med)=>{ if(v==null||med==null) return{t:'—',c:'var(--muted)'}; const d=(v-med)/med; return d>0.05?{t:'Más exigente',c:'#dc2626'}:d<-0.05?{t:'Menos exigente',c:'#16a34a'}:{t:'En línea',c:'#d97706'};};
+  const curLabel=valLabel(curRow.per,medPer);
+  const roicLabel=(()=>{const peerMedRoic=_median(peerRows.map(r=>r.roic)); if(curRow.roic==null||peerMedRoic==null) return ''; const d=curRow.roic-peerMedRoic; return d>2?'por encima de':d<-2?'por debajo de':'en línea con';})();
+  const allRows=[curRow,...peerRows];
+  const fmtx=v=>v!=null?Math.round(v)+'x':'—';
+  const fmtp=v=>v!=null?v.toFixed(0)+'%':'—';
+  return`<div>
+  <div class="card" style="margin-bottom:10px;">
+    <div class="ctitle">Comparables — empresas de tu cartera en ${bucket}</div>
+    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">Se comparan solo con las empresas <b>que ya tienes en tu Excel/cartera</b> clasificadas en el mismo sector — no es un universo de mercado completo. PER y EV/EBITDA son la mediana 5Y de cada empresa (o 10Y si no hay 5Y); margen EBIT y ROIC son del último año.</div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
+      ${co.name} cotiza con una valoración <b style="color:${curLabel.c};">${curLabel.t.toLowerCase()}</b> que la mediana del grupo (${peerRows.length} comparable${peerRows.length===1?'':'s'})${roicLabel?`, con un ROIC <b>${roicLabel}</b> la mediana del grupo`:''}.
+    </div>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:480px;">
+      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};">
+        <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Empresa</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">PER</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBITDA</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">Valoración</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">Mg. EBIT</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">ROIC</th>
+      </tr></thead>
+      <tbody>
+        ${allRows.map(r=>{
+          const lbl=r.isCur?{t:'Referencia',c:'var(--muted)'}:valLabel(r.per,medPer);
+          return`<tr style="background:${r.isCur?(co.color+'10'):''};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
+            <td style="padding:6px 8px;font-weight:${r.isCur?'800':'600'};color:${r.isCur?co.color:'var(--text)'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker}${r.isCur?' · este activo':''}</div></td>
+            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.per)}</td>
+            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbitda)}</td>
+            <td style="text-align:center;padding:6px 5px;font-weight:700;color:${lbl.c};">${lbl.t}</td>
+            <td style="text-align:center;padding:6px 5px;">${fmtp(r.ebitM)}</td>
+            <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
+          </tr>`;
+        }).join('')}
+        <tr style="background:${_dm()?'#161b27':'#f9f8f6'};">
+          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Mediana de los comparables</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medPer)}</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbitda)}</td>
+          <td style="text-align:center;padding:6px 5px;">—</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.ebitM)))}</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.roic)))}</td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>
+  </div>`;
+}
+
 function rMoat(){
   // ROIC/FCF/Deuda-EBITDA vienen null/NaN para una financiera: varios criterios caerían a un
   // score fijo bajo (p.ej. 25, 12) en vez de marcarse "sin evaluar" — un MOAT falsamente débil.
@@ -9409,6 +9478,7 @@ function updateDashCoRow(key,price,pct,change){
     {t:'datos',l:'Datos y Análisis',ic:'search'},
     {t:'valoracion',l:'Valoración',ic:'dollar'},
     {t:'proyecciones',l:'Proyección',ic:'refresh'},
+    {t:'comparables',l:'Comparables',ic:'database'},
     {t:'tecnico',l:'Técnico',ic:'activity'},
     {t:'academia',l:'Academia',ic:'book'},
     {t:'tesis',l:'Tesis IA',ic:'cpu'},
