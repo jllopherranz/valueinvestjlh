@@ -4957,6 +4957,7 @@ function showTab(tab){
   else if(tab==='graficos') el.innerHTML=rGraficos();
   else if(tab==='datos') el.innerHTML=rDatosAnalisis();
   else if(tab==='valoracion') el.innerHTML=rValoracion();
+  else if(tab==='tecnico') el.innerHTML=rTecnico();
   else if(tab==='proyecciones') el.innerHTML=rProyecciones();
   else if(tab==='moat') el.innerHTML=rMoat();
   else if(tab==='dcf') el.innerHTML=rDCF();
@@ -6232,6 +6233,21 @@ function rResumen(){
       </iframe></div>
     </div>
 
+    <!-- ══ BLOQUE 7: MI POSICIÓN ══ -->
+    ${rMiPosicion(vd,fv5)}
+
+    <div class="card" style="margin-bottom:10px;text-align:center;">
+      <a href="#" onclick="showTab('tecnico');return false;" style="font-size:11px;font-weight:700;color:${co.color};text-decoration:none;">📊 Ver análisis técnico, rentabilidad/riesgo y estacionalidad →</a>
+    </div>
+
+  </div><!-- /resumen layout -->`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TÉCNICO — niveles de referencia, rentabilidad/riesgo y estacionalidad
+// ═══════════════════════════════════════════════════════════════════
+function rTecnico(){
+  return`<div>
     <!-- ══ ANÁLISIS TÉCNICO — niveles de referencia ══ -->
     <div class="card" id="tech-card" style="margin-bottom:10px;">
       <div class="ctitle">Análisis técnico — niveles de referencia</div>
@@ -6250,11 +6266,7 @@ function rResumen(){
       <div class="ctitle">Estacionalidad mensual</div>
       <div id="season-box" style="font-size:11px;color:var(--muted);padding:6px 0;">Cargando…</div>
     </div>
-
-    <!-- ══ BLOQUE 7: MI POSICIÓN ══ -->
-    ${rMiPosicion(vd,fv5)}
-
-  </div><!-- /resumen layout -->`;
+  </div>`;
 }
 
 
@@ -7220,8 +7232,8 @@ function buildCharts(tab){
     const c4=document.getElementById('c-mult');
     if(c4) charts.mult=new Chart(c4,{type:'line',data:{labels:co.years,datasets:[{label:'EV/FCF',data:co.hEvF,borderColor:'#b45309',tension:.35,pointRadius:3,borderWidth:2.5,spanGaps:false},{label:'PER',data:co.hPER,borderColor:'#7c3aed',tension:.35,pointRadius:3,borderWidth:2,borderDash:[5,3],spanGaps:false},{label:`Med. EV/FCF ${Math.round(co.medEvFcf)}x`,data:Array(co.years.length).fill(co.medEvFcf),borderColor:'#b45309',borderWidth:1,borderDash:[3,3],pointRadius:0},{label:`Med. PER ${Math.round(co.medPER)}x`,data:Array(co.years.length).fill(co.medPER),borderColor:'#7c3aed',borderWidth:1,borderDash:[3,3],pointRadius:0}]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:11},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>Math.round(v)+'x'}}}}});
   }
-  if(tab==='resumen'){
-    setTimeout(()=>renderTechnicals(),80);   // análisis técnico bajo el gráfico de cotización
+  if(tab==='tecnico'){
+    setTimeout(()=>renderTechnicals(),80);   // análisis técnico, rentabilidad/riesgo y estacionalidad
   }
   if(tab==='datos'){
     setTimeout(()=>renderCentroDatosLive(),80);   // ratios adicionales en vivo (Finnhub)
@@ -9382,6 +9394,7 @@ function updateDashCoRow(key,price,pct,change){
     {t:'graficos',l:'Gráficos',ic:'barchart'},
     {t:'datos',l:'Datos y Análisis',ic:'search'},
     {t:'valoracion',l:'Valoración',ic:'dollar'},
+    {t:'tecnico',l:'Técnico',ic:'activity'},
     {t:'academia',l:'Academia',ic:'book'},
     {t:'tesis',l:'Tesis IA',ic:'cpu'},
   ];
