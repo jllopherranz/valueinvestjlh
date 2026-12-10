@@ -6761,21 +6761,23 @@ function rComparables(){
   };
   const curRow=toRow(co,true);
   const peerRows=peerKeys.map(k=>toRow(DB[k],false)).filter(r=>r.per!=null||r.evEbitda!=null);
-  if(!peerRows.length) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.6;"><b>Sin comparables todavía.</b> No hay otra empresa en tu cartera clasificada en el mismo sector (${bucket}) con múltiplos calculados. Añade alguna más de ${bucket} para activar esta vista — por ahora solo comparamos entre las empresas que ya tienes en tu Excel.</div></div>`;
-  const medPer=_median(peerRows.map(r=>r.per)), medEvEbitda=_median(peerRows.map(r=>r.evEbitda));
+  const rival=(FICHA[key]||{}).rival;
+  const showRivalRow=!!(rival&&rival.ticker&&!peerRows.some(r=>r.ticker===rival.ticker));
+  if(!peerRows.length && !showRivalRow) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.6;"><b>Sin comparables todavía.</b> No hay otra empresa en tu cartera clasificada en el mismo sector (${bucket}) con múltiplos calculados, y ${co.name} no tiene un competidor directo guardado en su ficha. Añade alguna más de ${bucket} para activar esta vista — por ahora solo comparamos entre las empresas que ya tienes en tu Excel.</div></div>`;
+  const medPer=peerRows.length?_median(peerRows.map(r=>r.per)):null, medEvEbitda=peerRows.length?_median(peerRows.map(r=>r.evEbitda)):null;
   const valLabel=(v,med)=>{ if(v==null||med==null) return{t:'—',c:'var(--muted)'}; const d=(v-med)/med; return d>0.05?{t:'Más exigente',c:'#dc2626'}:d<-0.05?{t:'Menos exigente',c:'#16a34a'}:{t:'En línea',c:'#d97706'};};
   const curLabel=valLabel(curRow.per,medPer);
-  const roicLabel=(()=>{const peerMedRoic=_median(peerRows.map(r=>r.roic)); if(curRow.roic==null||peerMedRoic==null) return ''; const d=curRow.roic-peerMedRoic; return d>2?'por encima de':d<-2?'por debajo de':'en línea con';})();
+  const roicLabel=(()=>{const peerMedRoic=peerRows.length?_median(peerRows.map(r=>r.roic)):null; if(curRow.roic==null||peerMedRoic==null) return ''; const d=curRow.roic-peerMedRoic; return d>2?'por encima de':d<-2?'por debajo de':'en línea con';})();
   const allRows=[curRow,...peerRows];
   const fmtx=v=>v!=null?Math.round(v)+'x':'—';
   const fmtp=v=>v!=null?v.toFixed(0)+'%':'—';
   return`<div>
   <div class="card" style="margin-bottom:10px;">
     <div class="ctitle">Comparables — empresas de tu cartera en ${bucket}</div>
-    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">Se comparan solo con las empresas <b>que ya tienes en tu Excel/cartera</b> clasificadas en el mismo sector — no es un universo de mercado completo. PER y EV/EBITDA son la mediana 5Y de cada empresa (o 10Y si no hay 5Y); margen EBIT y ROIC son del último año.</div>
-    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
+    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">Fila superior = tu cartera (PER y EV/EBITDA mediana 5Y de cada empresa, o 10Y si no hay 5Y; margen EBIT y ROIC del último año). ${showRivalRow?`Debajo, tu competidor directo según la ficha de ${co.name} (dato en vivo vía Finnhub, no de tu Excel).`:''}</div>
+    ${peerRows.length?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
       ${co.name} cotiza con una valoración <b style="color:${curLabel.c};">${curLabel.t.toLowerCase()}</b> que la mediana del grupo (${peerRows.length} comparable${peerRows.length===1?'':'s'})${roicLabel?`, con un ROIC <b>${roicLabel}</b> la mediana del grupo`:''}.
-    </div>
+    </div>`:''}
     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:480px;">
       <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};">
         <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Empresa</th>
@@ -6797,18 +6799,59 @@ function rComparables(){
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
           </tr>`;
         }).join('')}
-        <tr style="background:${_dm()?'#161b27':'#f9f8f6'};">
+        ${peerRows.length?`<tr style="background:${_dm()?'#161b27':'#f9f8f6'};">
           <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Mediana de los comparables</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medPer)}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbitda)}</td>
           <td style="text-align:center;padding:6px 5px;">—</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.ebitM)))}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.roic)))}</td>
-        </tr>
+        </tr>`:''}
+        ${showRivalRow?`<tr id="comp-rival-tr" style="border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};background:${_dm()?'#161b27':'#fafaf9'};">
+          <td style="padding:6px 8px;font-weight:700;color:${rival.color||'var(--text)'};">${rival.name} <span style="font-size:8px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${rival.ticker} · competidor directo (ficha)</div></td>
+          <td id="comp-rival-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
+          <td id="comp-rival-evebitda" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
+          <td id="comp-rival-val" style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">—</td>
+          <td id="comp-rival-ebitm" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+          <td id="comp-rival-roic" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+        </tr>`:''}
       </tbody>
     </table></div>
+    ${showRivalRow&&rival.why?`<div style="font-size:9px;color:var(--muted);margin-top:6px;line-height:1.5;">Por qué es tu competidor directo: ${rival.why.join(' · ')}</div>`:''}
   </div>
   </div>`;
+}
+
+// Rellena la fila del competidor directo (FICHA[...].rival) con datos en vivo de Finnhub —
+// único dato de Comparables que sí pide algo a una API, y solo para ese ticker, no un barrido
+// de mercado. Reutiliza fetchFundamentals, ya usado para empresas en Seguimiento.
+async function renderCompRival(){
+  const row=document.getElementById('comp-rival-tr'); if(!row) return;
+  const key=coKeyOf(co);
+  const rival=(FICHA[key]||{}).rival; if(!rival||!rival.ticker) return;
+  const setCells=(per,ev,ebitm,roic,val)=>{
+    const ids={per:'comp-rival-per',ev:'comp-rival-evebitda',ebitm:'comp-rival-ebitm',roic:'comp-rival-roic'};
+    const p=document.getElementById(ids.per); if(p) p.textContent=per;
+    const e=document.getElementById(ids.ev); if(e) e.textContent=ev;
+    const em=document.getElementById(ids.ebitm); if(em) em.textContent=ebitm;
+    const r=document.getElementById(ids.roic); if(r) r.textContent=roic;
+    const v=document.getElementById('comp-rival-val'); if(v&&val){v.textContent=val.t; v.style.color=val.c;}
+  };
+  const fhKey=getFinnhubKey();
+  if(!fhKey){ setCells('sin key Finnhub','—','—','—',{t:'—',c:'var(--muted)'}); return; }
+  const data=await fetchFundamentals(rival.ticker);
+  if(coKeyOf(co)!==key || !document.getElementById('comp-rival-tr')) return; // cambiaron de empresa/pestaña mientras cargaba
+  if(!data){ setCells('sin datos','—','—','—',{t:'—',c:'var(--muted)'}); return; }
+  const m=data.metric||{};
+  const num=v=>(v==null||isNaN(v))?null:+v;
+  const pick=(...ks)=>{for(const k of ks){const v=num(m[k]); if(v!=null) return v;} return null;};
+  const per=pick('peTTM','peAnnual');
+  const evEbitda=pick('evEbitdaTTM','evEbitdaAnnual');
+  const opMargin=pick('operatingMarginTTM','operatingMarginAnnual');
+  const roic=pick('roicTTM','roeTTM','roaTTM');
+  const curPer=co.med5PER||co.medPER;
+  const val=(per==null||curPer==null)?{t:'—',c:'var(--muted)'}:(()=>{const d=(per-curPer)/curPer; return d>0.05?{t:`Más car@ que ${co.ticker}`,c:'#dc2626'}:d<-0.05?{t:`Más barat@ que ${co.ticker}`,c:'#16a34a'}:{t:`Similar a ${co.ticker}`,c:'#d97706'};})();
+  setCells(per!=null?Math.round(per)+'x':'—', evEbitda!=null?Math.round(evEbitda)+'x':'—', opMargin!=null?opMargin.toFixed(0)+'%':'—', roic!=null?roic.toFixed(0)+'%':'—', val);
 }
 
 function rMoat(){
@@ -7295,6 +7338,9 @@ function buildCharts(tab){
   }
   if(tab==='tecnico'){
     setTimeout(()=>renderTechnicals(),80);   // análisis técnico, rentabilidad/riesgo y estacionalidad
+  }
+  if(tab==='comparables'){
+    setTimeout(()=>renderCompRival(),80);   // métricas en vivo del competidor directo (FICHA.rival)
   }
   if(tab==='datos'){
     setTimeout(()=>renderCentroDatosLive(),80);   // ratios adicionales en vivo (Finnhub)
