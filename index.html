@@ -6484,24 +6484,9 @@ function rValoracion(){
   if(co.isFinancial) return `${financialBanner()}<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.7;">Esta pestaña (veredicto, DCF, múltiplos EV/FCF · EV/EBITDA · EV/EBIT, escenarios y precio objetivo) se calcula a partir de FCF, EBITDA y EBIT — métricas que una financiera no genera (su negocio es el apalancamiento). Para no enseñar números sin sentido, se deja vacía.<br><br>Los datos reales de tu Excel para ${co.name} (ROA, ROE, Deuda/Equity, Book Value, PER LTM/NTM/Objetivo) están en la pestaña <b>Resumen</b>.</div></div>`;
   if(_sinMultiplos(co)) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.7;"><b>${co.name} no tiene ningún múltiplo de referencia (PER/EV-FCF/EV-EBITDA/EV-EBIT).</b> No se encontró ni el snapshot de Finnhub ni histórico de precio para calcularlos por año — y sin eso no hay con qué fijar un precio objetivo ni un veredicto, así que se deja vacío en vez de mostrar un $0 inventado.<br><br>Las ventas, EBIT, EBITDA, FCF, EPS y ROIC de ${co.name} sí son reales (SEC) y están en la pestaña <b>Resumen</b>.</div></div>`;
   const vd=calcVerdict(),vc=vd.verdictColor;
-  const dcf=calcDCF(),ud=(dcf-price)/price*100;
   const isM=calcISModel();
-  // Comparación de proyecciones por AÑO (📊 Excel vs 🤖 Web consenso). La fuente activa define los años.
-  const _wp=_webProj[coKeyOf(co)];
-  const _activeYears=(_projSource==='auto'&&_wp&&_wp.years&&_wp.years.length)?_wp.years:co.pY;
-  const _sheetISDv=sheetISD();
-  const _excelByYear={}; (co.pY||[]).forEach((y,i)=>{_excelByYear[y]={sg:_sheetISDv.sg[i],em:_sheetISDv.em[i],tr:_sheetISDv.tr[i],di:_sheetISDv.di[i],cx:_sheetISDv.cx[i],wc:_sheetISDv.wc[i]};});
-  const _webByYear=(_wp&&_wp.isdByYear)?_wp.isdByYear:{};
   const _fwdYr=(isM[0]&&isM[0].yr)?isM[0].yr:((co.pY&&co.pY[0])||2026); // año forward de la fuente activa (Excel=2026e, Web FMP=2027e)
   const me=(co.medEvEbit||(Math.round(co.medEvEbitda*co.ebitdaM[9]/Math.max(co.ebitM[9],1))));
-  const rowPER=isM.map(m=>Math.round(m.eps*tPER));
-  const rowEVF=evfTargetsFor(co); // EV/FCF: misma fuente que el resumen y tu hoja
-  const rowEVEB=isM.map(m=>Math.round((m.eb*tEVE-m.nd)/m.sh));
-  const rowEVEI=isM.map(m=>Math.round((m.ebit*tEVEI-m.nd)/m.sh));
-  const rowAvg=rowEVF.map((_,i)=>Math.round((rowPER[i]+rowEVF[i]+rowEVEB[i]+rowEVEI[i])/4));
-  const cagr5={per:((Math.pow(Math.max(rowPER[4],1)/Math.max(price,1),.2)-1)*100),evf:((Math.pow(Math.max(rowEVF[4],1)/Math.max(price,1),.2)-1)*100),eveb:((Math.pow(Math.max(rowEVEB[4],1)/Math.max(price,1),.2)-1)*100),evei:((Math.pow(Math.max(rowEVEI[4],1)/Math.max(price,1),.2)-1)*100),avg:((Math.pow(Math.max(rowAvg[4],1)/Math.max(price,1),.2)-1)*100)};
-  const idx=Math.min(hor,5)-1,priceForRet=Math.round(rowEVF[idx]/Math.pow(1+ret/100,idx+1)),diffRet=((priceForRet-price)/price*100);
-  const ccol=v=>v>=15?'#16a34a':v>=10?'#d97706':'#dc2626';
   const realPrice=_livePrice||_lastKnownPrice(coKeyOf(co))||co.price; // live, si no el último conocido, si no DB
   const isSimulating=simMode&&Math.abs(price-realPrice)>0.5;
   // Valor intrínseco por PER normal (estilo FastGraphs): EPS forward × mediana histórica de PER
@@ -6512,15 +6497,10 @@ function rValoracion(){
   const _fvColor=_fvPrem>5?'#dc2626':_fvPrem<-5?'#16a34a':'#d97706';
   const _fvWord=_fvPrem>5?'cara':_fvPrem<-5?'barata':'en precio justo';
 
-  setTimeout(renderConsensusDiff,60);   // el consenso llega por red: se rellena solo
-  setTimeout(renderAnalystRecs,60);     // distribución de recomendaciones (Finnhub): también por red
   return`<div>
   ${estimatedBanner()}
   ${financialBanner()}
   ${negEarningsBanner()}
-  <div id="cons-diff"></div>
-  <div id="analyst-rec-box"></div>
-  ${rEscenarios()}
 
   <!-- SIM BANNER -->
   <div class="sim-banner${isSimulating?' visible':''}" id="sim-banner">
@@ -6585,6 +6565,62 @@ function rValoracion(){
     </div>
   </div>
 
+  <div class="card" style="margin-bottom:10px;text-align:center;">
+    <a href="#" onclick="showTab('proyecciones');return false;" style="font-size:11px;font-weight:700;color:${co.color};text-decoration:none;">🔮 Ver proyección a 5 años, escenarios y precio objetivo →</a>
+  </div>
+
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PROYECCIÓN — escenarios, precio objetivo 5Y y proyecciones IS/FCF
+// ═══════════════════════════════════════════════════════════════════
+function rProyecciones(){
+  if(co.isFinancial) return `${financialBanner()}<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.7;">Esta pestaña se construye sobre FCF/EBITDA/EBIT, que una financiera no genera. Se deja vacía — mira <b>Resumen</b> para los datos reales de tu Excel.</div></div>`;
+  if(_sinMultiplos(co)) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.7;"><b>${co.name} no tiene ningún múltiplo de referencia.</b> Sin eso no hay con qué proyectar un precio objetivo, así que se deja vacío.</div></div>`;
+  const isM=calcISModel();
+  // Comparación de proyecciones por AÑO (📊 Excel vs 🤖 Web consenso). La fuente activa define los años.
+  const _wp=_webProj[coKeyOf(co)];
+  const _activeYears=(_projSource==='auto'&&_wp&&_wp.years&&_wp.years.length)?_wp.years:co.pY;
+  const _sheetISDv=sheetISD();
+  const _excelByYear={}; (co.pY||[]).forEach((y,i)=>{_excelByYear[y]={sg:_sheetISDv.sg[i],em:_sheetISDv.em[i],tr:_sheetISDv.tr[i],di:_sheetISDv.di[i],cx:_sheetISDv.cx[i],wc:_sheetISDv.wc[i]};});
+  const _webByYear=(_wp&&_wp.isdByYear)?_wp.isdByYear:{};
+  const me=(co.medEvEbit||(Math.round(co.medEvEbitda*co.ebitdaM[9]/Math.max(co.ebitM[9],1))));
+  const rowPER=isM.map(m=>Math.round(m.eps*tPER));
+  const rowEVF=evfTargetsFor(co); // EV/FCF: misma fuente que el resumen y tu hoja
+  const rowEVEB=isM.map(m=>Math.round((m.eb*tEVE-m.nd)/m.sh));
+  const rowEVEI=isM.map(m=>Math.round((m.ebit*tEVEI-m.nd)/m.sh));
+  const rowAvg=rowEVF.map((_,i)=>Math.round((rowPER[i]+rowEVF[i]+rowEVEB[i]+rowEVEI[i])/4));
+  const cagr5={per:((Math.pow(Math.max(rowPER[4],1)/Math.max(price,1),.2)-1)*100),evf:((Math.pow(Math.max(rowEVF[4],1)/Math.max(price,1),.2)-1)*100),eveb:((Math.pow(Math.max(rowEVEB[4],1)/Math.max(price,1),.2)-1)*100),evei:((Math.pow(Math.max(rowEVEI[4],1)/Math.max(price,1),.2)-1)*100),avg:((Math.pow(Math.max(rowAvg[4],1)/Math.max(price,1),.2)-1)*100)};
+  const idx=Math.min(hor,5)-1,priceForRet=Math.round(rowEVF[idx]/Math.pow(1+ret/100,idx+1)),diffRet=((priceForRet-price)/price*100);
+  const pts=co.pY.map((yr,i)=>{
+    const f=(co.pF[i]*tEVF-co.pND[i])/co.shares;
+    const p=co.pEPS[i]*tPER;
+    const e=(co.pEB[i]*tEVE-co.pND[i])/co.shares;
+    const ei=(co.pEB[i]*tEVEI-co.pND[i])/co.shares; // EV/EBIT approx
+    return{yr,f,p,e,ei,avg:(f+p+e)/3};
+  });
+  // Multi-scenario: percentiles del histórico de cada empresa (igual que en Múltiplos objetivo)
+  const _sm=scenarioMults();
+  const scenarios=[
+    {key:'opt',l:'🐂 Optimista',evf:_sm.opt.evf,c:'#16a34a',bg:'#f0fdf4'},
+    {key:'base',l:'⚖️ Base',evf:_sm.base.evf,c:'#2563eb',bg:'#eff6ff'},
+    {key:'cons',l:'🐻 Conservador',evf:_sm.cons.evf,c:'#d97706',bg:'#fffbeb'},
+    {key:'pes',l:'😱 Pesimista',evf:_sm.pes.evf,c:'#dc2626',bg:'#fef2f2'},
+  ];
+  const bps=[Math.round(price*0.6),Math.round(price*0.7),Math.round(price*0.8),Math.round(price*0.9),Math.round(price),Math.round(price*1.1),Math.round(price*1.2)];
+
+  setTimeout(renderConsensusDiff,60);   // el consenso llega por red: se rellena solo
+  setTimeout(renderAnalystRecs,60);     // distribución de recomendaciones (Finnhub): también por red
+
+  return`<div>
+  ${estimatedBanner()}
+  ${financialBanner()}
+  ${negEarningsBanner()}
+  <div id="cons-diff"></div>
+  <div id="analyst-rec-box"></div>
+  ${rEscenarios()}
+
   <!-- MÚLTIPLOS OBJETIVO + ESCENARIOS -->
   <div class="card" style="margin-bottom:10px;">
     <div class="ctitle">Múltiplos objetivo — Escenarios</div>
@@ -6644,6 +6680,22 @@ function rValoracion(){
     </table></div>
   </div>
 
+  <!-- PRECIO OBJETIVO POR ESCENARIO (todos a la vez) -->
+  <div class="card" style="margin-bottom:10px;">
+    <div class="ctitle">Precio objetivo ${co.pY[0]}–${co.pY[4]} por escenario</div>
+    <div style="position:relative;height:240px;margin-bottom:8px;"><canvas id="c-pt"></canvas></div>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;">
+      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:6px 10px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Escenario</th><th style="text-align:center;padding:5px 6px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--border);">Múltiplo EV/FCF</th>${co.pY.map(y=>`<th style="text-align:center;padding:5px 6px;color:#2563eb;font-weight:600;border-bottom:2px solid var(--border);">${y}E</th>`).join('')}<th style="text-align:center;padding:5px 6px;font-weight:600;color:#1e3a5f;border-bottom:2px solid var(--border);background:${_dm()?'#0c1832':'#eff6ff'};">CAGR 5Y</th></tr></thead>
+      <tbody>${scenarios.map(sc=>{
+        const targets=co.pF.map(fcf=>Math.round((fcf*sc.evf-co.netDebt[9])/co.shares));
+        // Use IS model FCF instead for more accurate projection
+        const tgts=isM.map(m=>Math.round((m.fcf*sc.evf-m.nd)/m.sh));
+        const c5=((Math.pow(Math.max(tgts[4],1)/Math.max(price,1),0.2)-1)*100);
+        return`<tr style="background:${sc.bg};"><td style="padding:6px 10px;font-weight:700;color:${sc.c};border-left:4px solid ${sc.c};">${sc.l}</td><td style="text-align:center;padding:5px 6px;font-weight:700;color:${sc.c};">${sc.evf}x</td>${tgts.map((v,i)=>{const up=(v-price)/price*100;return`<td style="text-align:center;padding:5px 4px;"><div style="font-size:12px;font-weight:700;color:${up>15?'#16a34a':up>0?'#2563eb':up>-15?'#d97706':'#dc2626'};">${curSymG()}${N(v)}</div><div style="font-size:9px;color:${up>=0?'#16a34a':'#dc2626'};">${up>=0?'+':''}${up.toFixed(0)}%</div></td>`;}).join('')}<td style="text-align:center;padding:5px 8px;font-weight:600;color:${c5>15?'#16a34a':c5>10?'#d97706':'#dc2626'};background:rgba(255,255,255,.5);">${c5>0?'+':''}${c5.toFixed(1)}%</td></tr>`;
+      }).join('')}</tbody>
+    </table></div>
+  </div>
+
   <!-- RETORNO OBJETIVO -->
   <div style="margin-bottom:10px;">
     <div class="card" style="padding:12px 14px;">
@@ -6665,7 +6717,11 @@ function rValoracion(){
     </div>
   </div>
 
-  
+  <div class="card" style="margin-bottom:10px;">
+    <div class="ctitle">CAGR esperado por precio de compra — Escenario base</div>
+    <div style="overflow-x:auto;"><table class="ptbl"><thead><tr><th style="text-align:left;">Precio entrada</th>${co.pY.map(y=>`<th style="text-align:center;">→ ${y}</th>`).join('')}</tr></thead><tbody>${bps.map(bp=>`<tr style="background:${bp===Math.round(price)?co.color+'0d':''}"><td style="font-weight:${bp===Math.round(price)?'700':'400'};color:${bp===Math.round(price)?co.color:'var(--sub)'};">${curSymG()}${N(bp)}${bp===Math.round(price)?` <span style="font-size:9px;font-weight:700;background:${co.color}18;padding:1px 5px;border-radius:8px;color:${co.color};">ACTUAL</span>`:''}</td>${pts.map((t,i)=>{const c=((Math.pow(Math.max(t.avg,1)/Math.max(bp,1),1/(i+1))-1)*100);return`<td style="text-align:center;font-weight:700;color:${c>20?'#16a34a':c>15?'#16a34a':c>10?'#d97706':c>5?'#d97706':'#dc2626'}">${c.toFixed(1)}%</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
+  </div>
+
   <!-- IS MODEL — ALWAYS OPEN, COLLAPSIBLE -->
   <div class="card" style="padding:0;overflow:hidden;margin-bottom:10px;">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:${_dm()?'#161b27':'#f9f8f6'};cursor:pointer;user-select:none;" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none';this.querySelector('.is-arrow').style.transform=b.style.display!=='none'?'rotate(180deg)':'';">
@@ -6706,48 +6762,6 @@ function rValoracion(){
     </div>
   </div>
 
-  </div>`;
-}
-
-function rProyecciones(){
-  const isM=calcISModel();
-  const pts=co.pY.map((yr,i)=>{
-    const f=(co.pF[i]*tEVF-co.pND[i])/co.shares;
-    const p=co.pEPS[i]*tPER;
-    const e=(co.pEB[i]*tEVE-co.pND[i])/co.shares;
-    const ei=(co.pEB[i]*tEVEI-co.pND[i])/co.shares; // EV/EBIT approx
-    return{yr,f,p,e,ei,avg:(f+p+e)/3};
-  });
-  // Multi-scenario: percentiles del histórico de cada empresa (igual que la pestaña Valoración)
-  const _sm=scenarioMults();
-  const scenarios=[
-    {key:'opt',l:'🐂 Optimista',evf:_sm.opt.evf,c:'#16a34a',bg:'#f0fdf4'},
-    {key:'base',l:'⚖️ Base',evf:_sm.base.evf,c:'#2563eb',bg:'#eff6ff'},
-    {key:'cons',l:'🐻 Conservador',evf:_sm.cons.evf,c:'#d97706',bg:'#fffbeb'},
-    {key:'pes',l:'😱 Pesimista',evf:_sm.pes.evf,c:'#dc2626',bg:'#fef2f2'},
-  ];
-  const bps=[Math.round(price*0.6),Math.round(price*0.7),Math.round(price*0.8),Math.round(price*0.9),Math.round(price),Math.round(price*1.1),Math.round(price*1.2)];
-
-  return`
-  ${estimatedBanner()}
-  <div class="card" style="margin-bottom:10px;">
-    <div class="ctitle">Precio objetivo ${co.pY[0]}–${co.pY[4]} por escenario</div>
-    <div style="position:relative;height:240px;margin-bottom:8px;"><canvas id="c-pt"></canvas></div>
-    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;">
-      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:6px 10px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Escenario</th><th style="text-align:center;padding:5px 6px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--border);">Múltiplo EV/FCF</th>${co.pY.map(y=>`<th style="text-align:center;padding:5px 6px;color:#2563eb;font-weight:600;border-bottom:2px solid var(--border);">${y}E</th>`).join('')}<th style="text-align:center;padding:5px 6px;font-weight:600;color:#1e3a5f;border-bottom:2px solid var(--border);background:${_dm()?'#0c1832':'#eff6ff'};">CAGR 5Y</th></tr></thead>
-      <tbody>${scenarios.map(sc=>{
-        const targets=co.pF.map(fcf=>Math.round((fcf*sc.evf-co.netDebt[9])/co.shares));
-        // Use IS model FCF instead for more accurate projection
-        const tgts=isM.map(m=>Math.round((m.fcf*sc.evf-m.nd)/m.sh));
-        const c5=((Math.pow(Math.max(tgts[4],1)/Math.max(price,1),0.2)-1)*100);
-        return`<tr style="background:${sc.bg};"><td style="padding:6px 10px;font-weight:700;color:${sc.c};border-left:4px solid ${sc.c};">${sc.l}</td><td style="text-align:center;padding:5px 6px;font-weight:700;color:${sc.c};">${sc.evf}x</td>${tgts.map((v,i)=>{const up=(v-price)/price*100;return`<td style="text-align:center;padding:5px 4px;"><div style="font-size:12px;font-weight:700;color:${up>15?'#16a34a':up>0?'#2563eb':up>-15?'#d97706':'#dc2626'};">${curSymG()}${N(v)}</div><div style="font-size:9px;color:${up>=0?'#16a34a':'#dc2626'};">${up>=0?'+':''}${up.toFixed(0)}%</div></td>`;}).join('')}<td style="text-align:center;padding:5px 8px;font-weight:600;color:${c5>15?'#16a34a':c5>10?'#d97706':'#dc2626'};background:rgba(255,255,255,.5);">${c5>0?'+':''}${c5.toFixed(1)}%</td></tr>`;
-      }).join('')}</tbody>
-    </table></div>
-  </div>
-
-  <div class="card">
-    <div class="ctitle">CAGR esperado por precio de compra — Escenario base</div>
-    <div style="overflow-x:auto;"><table class="ptbl"><thead><tr><th style="text-align:left;">Precio entrada</th>${co.pY.map(y=>`<th style="text-align:center;">→ ${y}</th>`).join('')}</tr></thead><tbody>${bps.map(bp=>`<tr style="background:${bp===Math.round(price)?co.color+'0d':''}"><td style="font-weight:${bp===Math.round(price)?'700':'400'};color:${bp===Math.round(price)?co.color:'var(--sub)'};">${curSymG()}${N(bp)}${bp===Math.round(price)?` <span style="font-size:9px;font-weight:700;background:${co.color}18;padding:1px 5px;border-radius:8px;color:${co.color};">ACTUAL</span>`:''}</td>${pts.map((t,i)=>{const c=((Math.pow(Math.max(t.avg,1)/Math.max(bp,1),1/(i+1))-1)*100);return`<td style="text-align:center;font-weight:700;color:${c>20?'#16a34a':c>15?'#16a34a':c>10?'#d97706':c>5?'#d97706':'#dc2626'}">${c.toFixed(1)}%</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
   </div>`;
 }
 function rMoat(){
@@ -9394,6 +9408,7 @@ function updateDashCoRow(key,price,pct,change){
     {t:'graficos',l:'Gráficos',ic:'barchart'},
     {t:'datos',l:'Datos y Análisis',ic:'search'},
     {t:'valoracion',l:'Valoración',ic:'dollar'},
+    {t:'proyecciones',l:'Proyección',ic:'refresh'},
     {t:'tecnico',l:'Técnico',ic:'activity'},
     {t:'academia',l:'Academia',ic:'book'},
     {t:'tesis',l:'Tesis IA',ic:'cpu'},
