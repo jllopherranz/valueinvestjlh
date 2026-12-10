@@ -2684,7 +2684,7 @@ async function _preferFMPIfAvailable(k){
   try{
     const w=await ensureWebProj(k);
     if(coKeyOf(co)===k && !_projManual && w && w.rows && w.rows.length && w.src==='fmp' && _projSource!=='auto'){
-      _projSource='auto'; recalc(); if(['resumen','valoracion','proyecciones'].includes(curTab)) showTab(curTab);
+      _projSource='auto'; recalc(); if(['resumen','valoracion'].includes(curTab)) showTab(curTab);
     }
   }catch(e){}
 }
@@ -4957,7 +4957,8 @@ function showTab(tab){
   else if(tab==='graficos') el.innerHTML=rGraficos();
   else if(tab==='datos') el.innerHTML=rDatosAnalisis();
   else if(tab==='valoracion') el.innerHTML=rValoracion();
-  else if(tab==='proyecciones') el.innerHTML=rProyecciones();
+  else if(tab==='tecnico') el.innerHTML=rTecnico();
+  else if(tab==='comparables') el.innerHTML=rComparables();
   else if(tab==='moat') el.innerHTML=rMoat();
   else if(tab==='dcf') el.innerHTML=rDCF();
   else if(tab==='academia') el.innerHTML=rAcademia();
@@ -6232,6 +6233,21 @@ function rResumen(){
       </iframe></div>
     </div>
 
+    <!-- ══ BLOQUE 7: MI POSICIÓN ══ -->
+    ${rMiPosicion(vd,fv5)}
+
+    <div class="card" style="margin-bottom:10px;text-align:center;">
+      <a href="#" onclick="showTab('tecnico');return false;" style="font-size:11px;font-weight:700;color:${co.color};text-decoration:none;">📊 Ver análisis técnico, rentabilidad/riesgo y estacionalidad →</a>
+    </div>
+
+  </div><!-- /resumen layout -->`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TÉCNICO — niveles de referencia, rentabilidad/riesgo y estacionalidad
+// ═══════════════════════════════════════════════════════════════════
+function rTecnico(){
+  return`<div>
     <!-- ══ ANÁLISIS TÉCNICO — niveles de referencia ══ -->
     <div class="card" id="tech-card" style="margin-bottom:10px;">
       <div class="ctitle">Análisis técnico — niveles de referencia</div>
@@ -6250,11 +6266,7 @@ function rResumen(){
       <div class="ctitle">Estacionalidad mensual</div>
       <div id="season-box" style="font-size:11px;color:var(--muted);padding:6px 0;">Cargando…</div>
     </div>
-
-    <!-- ══ BLOQUE 7: MI POSICIÓN ══ -->
-    ${rMiPosicion(vd,fv5)}
-
-  </div><!-- /resumen layout -->`;
+  </div>`;
 }
 
 
@@ -6472,7 +6484,6 @@ function rValoracion(){
   if(co.isFinancial) return `${financialBanner()}<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.7;">Esta pestaña (veredicto, DCF, múltiplos EV/FCF · EV/EBITDA · EV/EBIT, escenarios y precio objetivo) se calcula a partir de FCF, EBITDA y EBIT — métricas que una financiera no genera (su negocio es el apalancamiento). Para no enseñar números sin sentido, se deja vacía.<br><br>Los datos reales de tu Excel para ${co.name} (ROA, ROE, Deuda/Equity, Book Value, PER LTM/NTM/Objetivo) están en la pestaña <b>Resumen</b>.</div></div>`;
   if(_sinMultiplos(co)) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.7;"><b>${co.name} no tiene ningún múltiplo de referencia (PER/EV-FCF/EV-EBITDA/EV-EBIT).</b> No se encontró ni el snapshot de Finnhub ni histórico de precio para calcularlos por año — y sin eso no hay con qué fijar un precio objetivo ni un veredicto, así que se deja vacío en vez de mostrar un $0 inventado.<br><br>Las ventas, EBIT, EBITDA, FCF, EPS y ROIC de ${co.name} sí son reales (SEC) y están en la pestaña <b>Resumen</b>.</div></div>`;
   const vd=calcVerdict(),vc=vd.verdictColor;
-  const dcf=calcDCF(),ud=(dcf-price)/price*100;
   const isM=calcISModel();
   // Comparación de proyecciones por AÑO (📊 Excel vs 🤖 Web consenso). La fuente activa define los años.
   const _wp=_webProj[coKeyOf(co)];
@@ -6489,7 +6500,22 @@ function rValoracion(){
   const rowAvg=rowEVF.map((_,i)=>Math.round((rowPER[i]+rowEVF[i]+rowEVEB[i]+rowEVEI[i])/4));
   const cagr5={per:((Math.pow(Math.max(rowPER[4],1)/Math.max(price,1),.2)-1)*100),evf:((Math.pow(Math.max(rowEVF[4],1)/Math.max(price,1),.2)-1)*100),eveb:((Math.pow(Math.max(rowEVEB[4],1)/Math.max(price,1),.2)-1)*100),evei:((Math.pow(Math.max(rowEVEI[4],1)/Math.max(price,1),.2)-1)*100),avg:((Math.pow(Math.max(rowAvg[4],1)/Math.max(price,1),.2)-1)*100)};
   const idx=Math.min(hor,5)-1,priceForRet=Math.round(rowEVF[idx]/Math.pow(1+ret/100,idx+1)),diffRet=((priceForRet-price)/price*100);
-  const ccol=v=>v>=15?'#16a34a':v>=10?'#d97706':'#dc2626';
+  const pts=co.pY.map((yr,i)=>{
+    const f=(co.pF[i]*tEVF-co.pND[i])/co.shares;
+    const p=co.pEPS[i]*tPER;
+    const e=(co.pEB[i]*tEVE-co.pND[i])/co.shares;
+    const ei=(co.pEB[i]*tEVEI-co.pND[i])/co.shares; // EV/EBIT approx
+    return{yr,f,p,e,ei,avg:(f+p+e)/3};
+  });
+  // Multi-scenario: percentiles del histórico de cada empresa (igual que en Múltiplos objetivo)
+  const _sm=scenarioMults();
+  const scenarios=[
+    {key:'opt',l:'🐂 Optimista',evf:_sm.opt.evf,c:'#16a34a',bg:'#f0fdf4'},
+    {key:'base',l:'⚖️ Base',evf:_sm.base.evf,c:'#2563eb',bg:'#eff6ff'},
+    {key:'cons',l:'🐻 Conservador',evf:_sm.cons.evf,c:'#d97706',bg:'#fffbeb'},
+    {key:'pes',l:'😱 Pesimista',evf:_sm.pes.evf,c:'#dc2626',bg:'#fef2f2'},
+  ];
+  const bps=[Math.round(price*0.6),Math.round(price*0.7),Math.round(price*0.8),Math.round(price*0.9),Math.round(price),Math.round(price*1.1),Math.round(price*1.2)];
   const realPrice=_livePrice||_lastKnownPrice(coKeyOf(co))||co.price; // live, si no el último conocido, si no DB
   const isSimulating=simMode&&Math.abs(price-realPrice)>0.5;
   // Valor intrínseco por PER normal (estilo FastGraphs): EPS forward × mediana histórica de PER
@@ -6502,6 +6528,7 @@ function rValoracion(){
 
   setTimeout(renderConsensusDiff,60);   // el consenso llega por red: se rellena solo
   setTimeout(renderAnalystRecs,60);     // distribución de recomendaciones (Finnhub): también por red
+
   return`<div>
   ${estimatedBanner()}
   ${financialBanner()}
@@ -6632,6 +6659,22 @@ function rValoracion(){
     </table></div>
   </div>
 
+  <!-- PRECIO OBJETIVO POR ESCENARIO (todos a la vez) -->
+  <div class="card" style="margin-bottom:10px;">
+    <div class="ctitle">Precio objetivo ${co.pY[0]}–${co.pY[4]} por escenario</div>
+    <div style="position:relative;height:240px;margin-bottom:8px;"><canvas id="c-pt"></canvas></div>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;">
+      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:6px 10px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Escenario</th><th style="text-align:center;padding:5px 6px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--border);">Múltiplo EV/FCF</th>${co.pY.map(y=>`<th style="text-align:center;padding:5px 6px;color:#2563eb;font-weight:600;border-bottom:2px solid var(--border);">${y}E</th>`).join('')}<th style="text-align:center;padding:5px 6px;font-weight:600;color:#1e3a5f;border-bottom:2px solid var(--border);background:${_dm()?'#0c1832':'#eff6ff'};">CAGR 5Y</th></tr></thead>
+      <tbody>${scenarios.map(sc=>{
+        const targets=co.pF.map(fcf=>Math.round((fcf*sc.evf-co.netDebt[9])/co.shares));
+        // Use IS model FCF instead for more accurate projection
+        const tgts=isM.map(m=>Math.round((m.fcf*sc.evf-m.nd)/m.sh));
+        const c5=((Math.pow(Math.max(tgts[4],1)/Math.max(price,1),0.2)-1)*100);
+        return`<tr style="background:${sc.bg};"><td style="padding:6px 10px;font-weight:700;color:${sc.c};border-left:4px solid ${sc.c};">${sc.l}</td><td style="text-align:center;padding:5px 6px;font-weight:700;color:${sc.c};">${sc.evf}x</td>${tgts.map((v,i)=>{const up=(v-price)/price*100;return`<td style="text-align:center;padding:5px 4px;"><div style="font-size:12px;font-weight:700;color:${up>15?'#16a34a':up>0?'#2563eb':up>-15?'#d97706':'#dc2626'};">${curSymG()}${N(v)}</div><div style="font-size:9px;color:${up>=0?'#16a34a':'#dc2626'};">${up>=0?'+':''}${up.toFixed(0)}%</div></td>`;}).join('')}<td style="text-align:center;padding:5px 8px;font-weight:600;color:${c5>15?'#16a34a':c5>10?'#d97706':'#dc2626'};background:rgba(255,255,255,.5);">${c5>0?'+':''}${c5.toFixed(1)}%</td></tr>`;
+      }).join('')}</tbody>
+    </table></div>
+  </div>
+
   <!-- RETORNO OBJETIVO -->
   <div style="margin-bottom:10px;">
     <div class="card" style="padding:12px 14px;">
@@ -6653,7 +6696,11 @@ function rValoracion(){
     </div>
   </div>
 
-  
+  <div class="card" style="margin-bottom:10px;">
+    <div class="ctitle">CAGR esperado por precio de compra — Escenario base</div>
+    <div style="overflow-x:auto;"><table class="ptbl"><thead><tr><th style="text-align:left;">Precio entrada</th>${co.pY.map(y=>`<th style="text-align:center;">→ ${y}</th>`).join('')}</tr></thead><tbody>${bps.map(bp=>`<tr style="background:${bp===Math.round(price)?co.color+'0d':''}"><td style="font-weight:${bp===Math.round(price)?'700':'400'};color:${bp===Math.round(price)?co.color:'var(--sub)'};">${curSymG()}${N(bp)}${bp===Math.round(price)?` <span style="font-size:9px;font-weight:700;background:${co.color}18;padding:1px 5px;border-radius:8px;color:${co.color};">ACTUAL</span>`:''}</td>${pts.map((t,i)=>{const c=((Math.pow(Math.max(t.avg,1)/Math.max(bp,1),1/(i+1))-1)*100);return`<td style="text-align:center;font-weight:700;color:${c>20?'#16a34a':c>15?'#16a34a':c>10?'#d97706':c>5?'#d97706':'#dc2626'}">${c.toFixed(1)}%</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
+  </div>
+
   <!-- IS MODEL — ALWAYS OPEN, COLLAPSIBLE -->
   <div class="card" style="padding:0;overflow:hidden;margin-bottom:10px;">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:${_dm()?'#161b27':'#f9f8f6'};cursor:pointer;user-select:none;" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none';this.querySelector('.is-arrow').style.transform=b.style.display!=='none'?'rotate(180deg)':'';">
@@ -6697,47 +6744,116 @@ function rValoracion(){
   </div>`;
 }
 
-function rProyecciones(){
-  const isM=calcISModel();
-  const pts=co.pY.map((yr,i)=>{
-    const f=(co.pF[i]*tEVF-co.pND[i])/co.shares;
-    const p=co.pEPS[i]*tPER;
-    const e=(co.pEB[i]*tEVE-co.pND[i])/co.shares;
-    const ei=(co.pEB[i]*tEVEI-co.pND[i])/co.shares; // EV/EBIT approx
-    return{yr,f,p,e,ei,avg:(f+p+e)/3};
-  });
-  // Multi-scenario: percentiles del histórico de cada empresa (igual que la pestaña Valoración)
-  const _sm=scenarioMults();
-  const scenarios=[
-    {key:'opt',l:'🐂 Optimista',evf:_sm.opt.evf,c:'#16a34a',bg:'#f0fdf4'},
-    {key:'base',l:'⚖️ Base',evf:_sm.base.evf,c:'#2563eb',bg:'#eff6ff'},
-    {key:'cons',l:'🐻 Conservador',evf:_sm.cons.evf,c:'#d97706',bg:'#fffbeb'},
-    {key:'pes',l:'😱 Pesimista',evf:_sm.pes.evf,c:'#dc2626',bg:'#fef2f2'},
-  ];
-  const bps=[Math.round(price*0.6),Math.round(price*0.7),Math.round(price*0.8),Math.round(price*0.9),Math.round(price),Math.round(price*1.1),Math.round(price*1.2)];
-
-  return`
-  ${estimatedBanner()}
+// ═══════════════════════════════════════════════════════════════════
+// COMPARABLES (v1) — frente a las empresas de tu propia cartera/Excel
+// que comparten sector, con los múltiplos y márgenes que ya calculamos
+// (sin llamadas nuevas: usa DB tal cual está cargado).
+// ═══════════════════════════════════════════════════════════════════
+function rComparables(){
+  const key=coKeyOf(co);
+  const bucket=sectorBucket(key);
+  if(!bucket) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.6;">No se ha podido determinar el sector de ${co.name} para buscar comparables. Revisa el campo "sector" al importar la empresa.</div></div>`;
+  const peerKeys=Object.keys(DB).filter(k=>DB[k]!==co && !HIDDEN.has(k) && sectorBucket(k)===bucket);
+  const toRow=(c,isCur)=>{
+    const per=c.med5PER||c.medPER, evEbitda=c.med5EvEbitda||c.medEvEbitda;
+    const ebitM=c.ebitM&&c.ebitM[9], roic=c.roic&&c.roic[9];
+    return{key:coKeyOf(c),name:c.name,ticker:c.ticker,per,evEbitda,ebitM,roic,isCur};
+  };
+  const curRow=toRow(co,true);
+  const peerRows=peerKeys.map(k=>toRow(DB[k],false)).filter(r=>r.per!=null||r.evEbitda!=null);
+  const rival=(FICHA[key]||{}).rival;
+  const showRivalRow=!!(rival&&rival.ticker&&!peerRows.some(r=>r.ticker===rival.ticker));
+  if(!peerRows.length && !showRivalRow) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.6;"><b>Sin comparables todavía.</b> No hay otra empresa en tu cartera clasificada en el mismo sector (${bucket}) con múltiplos calculados, y ${co.name} no tiene un competidor directo guardado en su ficha. Añade alguna más de ${bucket} para activar esta vista — por ahora solo comparamos entre las empresas que ya tienes en tu Excel.</div></div>`;
+  const medPer=peerRows.length?_median(peerRows.map(r=>r.per)):null, medEvEbitda=peerRows.length?_median(peerRows.map(r=>r.evEbitda)):null;
+  const valLabel=(v,med)=>{ if(v==null||med==null) return{t:'—',c:'var(--muted)'}; const d=(v-med)/med; return d>0.05?{t:'Más exigente',c:'#dc2626'}:d<-0.05?{t:'Menos exigente',c:'#16a34a'}:{t:'En línea',c:'#d97706'};};
+  const curLabel=valLabel(curRow.per,medPer);
+  const roicLabel=(()=>{const peerMedRoic=peerRows.length?_median(peerRows.map(r=>r.roic)):null; if(curRow.roic==null||peerMedRoic==null) return ''; const d=curRow.roic-peerMedRoic; return d>2?'por encima de':d<-2?'por debajo de':'en línea con';})();
+  const allRows=[curRow,...peerRows];
+  const fmtx=v=>v!=null?Math.round(v)+'x':'—';
+  const fmtp=v=>v!=null?v.toFixed(0)+'%':'—';
+  return`<div>
   <div class="card" style="margin-bottom:10px;">
-    <div class="ctitle">Precio objetivo ${co.pY[0]}–${co.pY[4]} por escenario</div>
-    <div style="position:relative;height:240px;margin-bottom:8px;"><canvas id="c-pt"></canvas></div>
-    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;">
-      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:6px 10px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Escenario</th><th style="text-align:center;padding:5px 6px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--border);">Múltiplo EV/FCF</th>${co.pY.map(y=>`<th style="text-align:center;padding:5px 6px;color:#2563eb;font-weight:600;border-bottom:2px solid var(--border);">${y}E</th>`).join('')}<th style="text-align:center;padding:5px 6px;font-weight:600;color:#1e3a5f;border-bottom:2px solid var(--border);background:${_dm()?'#0c1832':'#eff6ff'};">CAGR 5Y</th></tr></thead>
-      <tbody>${scenarios.map(sc=>{
-        const targets=co.pF.map(fcf=>Math.round((fcf*sc.evf-co.netDebt[9])/co.shares));
-        // Use IS model FCF instead for more accurate projection
-        const tgts=isM.map(m=>Math.round((m.fcf*sc.evf-m.nd)/m.sh));
-        const c5=((Math.pow(Math.max(tgts[4],1)/Math.max(price,1),0.2)-1)*100);
-        return`<tr style="background:${sc.bg};"><td style="padding:6px 10px;font-weight:700;color:${sc.c};border-left:4px solid ${sc.c};">${sc.l}</td><td style="text-align:center;padding:5px 6px;font-weight:700;color:${sc.c};">${sc.evf}x</td>${tgts.map((v,i)=>{const up=(v-price)/price*100;return`<td style="text-align:center;padding:5px 4px;"><div style="font-size:12px;font-weight:700;color:${up>15?'#16a34a':up>0?'#2563eb':up>-15?'#d97706':'#dc2626'};">${curSymG()}${N(v)}</div><div style="font-size:9px;color:${up>=0?'#16a34a':'#dc2626'};">${up>=0?'+':''}${up.toFixed(0)}%</div></td>`;}).join('')}<td style="text-align:center;padding:5px 8px;font-weight:600;color:${c5>15?'#16a34a':c5>10?'#d97706':'#dc2626'};background:rgba(255,255,255,.5);">${c5>0?'+':''}${c5.toFixed(1)}%</td></tr>`;
-      }).join('')}</tbody>
+    <div class="ctitle">Comparables — empresas de tu cartera en ${bucket}</div>
+    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">Fila superior = tu cartera (PER y EV/EBITDA mediana 5Y de cada empresa, o 10Y si no hay 5Y; margen EBIT y ROIC del último año). ${showRivalRow?`Debajo, tu competidor directo según la ficha de ${co.name} (dato en vivo vía Finnhub, no de tu Excel).`:''}</div>
+    ${peerRows.length?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
+      ${co.name} cotiza con una valoración <b style="color:${curLabel.c};">${curLabel.t.toLowerCase()}</b> que la mediana del grupo (${peerRows.length} comparable${peerRows.length===1?'':'s'})${roicLabel?`, con un ROIC <b>${roicLabel}</b> la mediana del grupo`:''}.
+    </div>`:''}
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:480px;">
+      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};">
+        <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Empresa</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">PER</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBITDA</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">Valoración</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">Mg. EBIT</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">ROIC</th>
+      </tr></thead>
+      <tbody>
+        ${allRows.map(r=>{
+          const lbl=r.isCur?{t:'Referencia',c:'var(--muted)'}:valLabel(r.per,medPer);
+          return`<tr style="background:${r.isCur?(co.color+'10'):''};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
+            <td style="padding:6px 8px;font-weight:${r.isCur?'800':'600'};color:${r.isCur?co.color:'var(--text)'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker}${r.isCur?' · este activo':''}</div></td>
+            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.per)}</td>
+            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbitda)}</td>
+            <td style="text-align:center;padding:6px 5px;font-weight:700;color:${lbl.c};">${lbl.t}</td>
+            <td style="text-align:center;padding:6px 5px;">${fmtp(r.ebitM)}</td>
+            <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
+          </tr>`;
+        }).join('')}
+        ${peerRows.length?`<tr style="background:${_dm()?'#161b27':'#f9f8f6'};">
+          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Mediana de los comparables</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medPer)}</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbitda)}</td>
+          <td style="text-align:center;padding:6px 5px;">—</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.ebitM)))}</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.roic)))}</td>
+        </tr>`:''}
+        ${showRivalRow?`<tr id="comp-rival-tr" style="border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};background:${_dm()?'#161b27':'#fafaf9'};">
+          <td style="padding:6px 8px;font-weight:700;color:${rival.color||'var(--text)'};">${rival.name} <span style="font-size:8px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${rival.ticker} · competidor directo (ficha)</div></td>
+          <td id="comp-rival-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
+          <td id="comp-rival-evebitda" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
+          <td id="comp-rival-val" style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">—</td>
+          <td id="comp-rival-ebitm" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+          <td id="comp-rival-roic" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+        </tr>`:''}
+      </tbody>
     </table></div>
+    ${showRivalRow&&rival.why?`<div style="font-size:9px;color:var(--muted);margin-top:6px;line-height:1.5;">Por qué es tu competidor directo: ${rival.why.join(' · ')}</div>`:''}
   </div>
-
-  <div class="card">
-    <div class="ctitle">CAGR esperado por precio de compra — Escenario base</div>
-    <div style="overflow-x:auto;"><table class="ptbl"><thead><tr><th style="text-align:left;">Precio entrada</th>${co.pY.map(y=>`<th style="text-align:center;">→ ${y}</th>`).join('')}</tr></thead><tbody>${bps.map(bp=>`<tr style="background:${bp===Math.round(price)?co.color+'0d':''}"><td style="font-weight:${bp===Math.round(price)?'700':'400'};color:${bp===Math.round(price)?co.color:'var(--sub)'};">${curSymG()}${N(bp)}${bp===Math.round(price)?` <span style="font-size:9px;font-weight:700;background:${co.color}18;padding:1px 5px;border-radius:8px;color:${co.color};">ACTUAL</span>`:''}</td>${pts.map((t,i)=>{const c=((Math.pow(Math.max(t.avg,1)/Math.max(bp,1),1/(i+1))-1)*100);return`<td style="text-align:center;font-weight:700;color:${c>20?'#16a34a':c>15?'#16a34a':c>10?'#d97706':c>5?'#d97706':'#dc2626'}">${c.toFixed(1)}%</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
   </div>`;
 }
+
+// Rellena la fila del competidor directo (FICHA[...].rival) con datos en vivo de Finnhub —
+// único dato de Comparables que sí pide algo a una API, y solo para ese ticker, no un barrido
+// de mercado. Reutiliza fetchFundamentals, ya usado para empresas en Seguimiento.
+async function renderCompRival(){
+  const row=document.getElementById('comp-rival-tr'); if(!row) return;
+  const key=coKeyOf(co);
+  const rival=(FICHA[key]||{}).rival; if(!rival||!rival.ticker) return;
+  const setCells=(per,ev,ebitm,roic,val)=>{
+    const ids={per:'comp-rival-per',ev:'comp-rival-evebitda',ebitm:'comp-rival-ebitm',roic:'comp-rival-roic'};
+    const p=document.getElementById(ids.per); if(p) p.textContent=per;
+    const e=document.getElementById(ids.ev); if(e) e.textContent=ev;
+    const em=document.getElementById(ids.ebitm); if(em) em.textContent=ebitm;
+    const r=document.getElementById(ids.roic); if(r) r.textContent=roic;
+    const v=document.getElementById('comp-rival-val'); if(v&&val){v.textContent=val.t; v.style.color=val.c;}
+  };
+  const fhKey=getFinnhubKey();
+  if(!fhKey){ setCells('sin key Finnhub','—','—','—',{t:'—',c:'var(--muted)'}); return; }
+  const data=await fetchFundamentals(rival.ticker);
+  if(coKeyOf(co)!==key || !document.getElementById('comp-rival-tr')) return; // cambiaron de empresa/pestaña mientras cargaba
+  if(!data){ setCells('sin datos','—','—','—',{t:'—',c:'var(--muted)'}); return; }
+  const m=data.metric||{};
+  const num=v=>(v==null||isNaN(v))?null:+v;
+  const pick=(...ks)=>{for(const k of ks){const v=num(m[k]); if(v!=null) return v;} return null;};
+  const per=pick('peTTM','peAnnual');
+  const evEbitda=pick('evEbitdaTTM','evEbitdaAnnual');
+  const opMargin=pick('operatingMarginTTM','operatingMarginAnnual');
+  const roic=pick('roicTTM','roeTTM','roaTTM');
+  const curPer=co.med5PER||co.medPER;
+  const val=(per==null||curPer==null)?{t:'—',c:'var(--muted)'}:(()=>{const d=(per-curPer)/curPer; return d>0.05?{t:`Más car@ que ${co.ticker}`,c:'#dc2626'}:d<-0.05?{t:`Más barat@ que ${co.ticker}`,c:'#16a34a'}:{t:`Similar a ${co.ticker}`,c:'#d97706'};})();
+  setCells(per!=null?Math.round(per)+'x':'—', evEbitda!=null?Math.round(evEbitda)+'x':'—', opMargin!=null?opMargin.toFixed(0)+'%':'—', roic!=null?roic.toFixed(0)+'%':'—', val);
+}
+
 function rMoat(){
   // ROIC/FCF/Deuda-EBITDA vienen null/NaN para una financiera: varios criterios caerían a un
   // score fijo bajo (p.ej. 25, 12) en vez de marcarse "sin evaluar" — un MOAT falsamente débil.
@@ -7220,8 +7336,11 @@ function buildCharts(tab){
     const c4=document.getElementById('c-mult');
     if(c4) charts.mult=new Chart(c4,{type:'line',data:{labels:co.years,datasets:[{label:'EV/FCF',data:co.hEvF,borderColor:'#b45309',tension:.35,pointRadius:3,borderWidth:2.5,spanGaps:false},{label:'PER',data:co.hPER,borderColor:'#7c3aed',tension:.35,pointRadius:3,borderWidth:2,borderDash:[5,3],spanGaps:false},{label:`Med. EV/FCF ${Math.round(co.medEvFcf)}x`,data:Array(co.years.length).fill(co.medEvFcf),borderColor:'#b45309',borderWidth:1,borderDash:[3,3],pointRadius:0},{label:`Med. PER ${Math.round(co.medPER)}x`,data:Array(co.years.length).fill(co.medPER),borderColor:'#7c3aed',borderWidth:1,borderDash:[3,3],pointRadius:0}]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:11},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>Math.round(v)+'x'}}}}});
   }
-  if(tab==='resumen'){
-    setTimeout(()=>renderTechnicals(),80);   // análisis técnico bajo el gráfico de cotización
+  if(tab==='tecnico'){
+    setTimeout(()=>renderTechnicals(),80);   // análisis técnico, rentabilidad/riesgo y estacionalidad
+  }
+  if(tab==='comparables'){
+    setTimeout(()=>renderCompRival(),80);   // métricas en vivo del competidor directo (FICHA.rival)
   }
   if(tab==='datos'){
     setTimeout(()=>renderCentroDatosLive(),80);   // ratios adicionales en vivo (Finnhub)
@@ -7248,11 +7367,11 @@ function buildCharts(tab){
     if(!_webProj[_k]){
       setTimeout(()=>ensureWebProj(_k).then(w=>{ if(w && curTab==='valoracion' && coKeyOf(co)===_k) showTab('valoracion'); }),80);
     }
-  }
-  if(tab==='proyecciones'){
     const pts=co.pY.map((yr,i)=>{const f=(co.pF[i]*tEVF-co.pND[i])/co.shares,p=co.pEPS[i]*tPER,e=(co.pEB[i]*tEVE-co.pND[i])/co.shares;return{yr,avg:(f+p+e)/3,f,p};});
     const cp=document.getElementById('c-pt');
-    if(cp) charts.pt=new Chart(cp,{type:'line',data:{labels:['Actual',...co.pY.map(String)],datasets:[{label:'Promedio',data:[price,...pts.map(p=>Math.round(p.avg))],borderColor:co.color,backgroundColor:co.color+'14',fill:true,tension:.35,pointRadius:5,borderWidth:3},{label:'EV/FCF',data:[price,...pts.map(p=>Math.round(p.f))],borderColor:'#b45309',tension:.35,borderDash:[5,3],pointRadius:3,borderWidth:1.5},{label:'PER',data:[price,...pts.map(p=>Math.round(p.p))],borderColor:'#7c3aed',tension:.35,borderDash:[5,3],pointRadius:3,borderWidth:1.5}]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:11},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>''+curSymG()+N(v)}}}}});
+    if(charts.pt){try{charts.pt.destroy();}catch(e){}}
+    if(cp){const _existing=Chart.getChart(cp); if(_existing){try{_existing.destroy();}catch(e){}}
+    charts.pt=new Chart(cp,{type:'line',data:{labels:['Actual',...co.pY.map(String)],datasets:[{label:'Promedio',data:[price,...pts.map(p=>Math.round(p.avg))],borderColor:co.color,backgroundColor:co.color+'14',fill:true,tension:.35,pointRadius:5,borderWidth:3},{label:'EV/FCF',data:[price,...pts.map(p=>Math.round(p.f))],borderColor:'#b45309',tension:.35,borderDash:[5,3],pointRadius:3,borderWidth:1.5},{label:'PER',data:[price,...pts.map(p=>Math.round(p.p))],borderColor:'#7c3aed',tension:.35,borderDash:[5,3],pointRadius:3,borderWidth:1.5}]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:11},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>''+curSymG()+N(v)}}}}});}
   }
 }
 
@@ -9382,6 +9501,8 @@ function updateDashCoRow(key,price,pct,change){
     {t:'graficos',l:'Gráficos',ic:'barchart'},
     {t:'datos',l:'Datos y Análisis',ic:'search'},
     {t:'valoracion',l:'Valoración',ic:'dollar'},
+    {t:'comparables',l:'Comparables',ic:'database'},
+    {t:'tecnico',l:'Técnico',ic:'activity'},
     {t:'academia',l:'Academia',ic:'book'},
     {t:'tesis',l:'Tesis IA',ic:'cpu'},
   ];
