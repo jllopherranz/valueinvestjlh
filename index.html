@@ -6761,33 +6761,42 @@ function rComparables(){
   const peerKeys=Object.keys(DB).filter(k=>DB[k]!==co && !HIDDEN.has(k) && sectorBucket(k)===bucket);
   const toRow=(c,isCur)=>{
     const per=c.med5PER||c.medPER, evEbitda=c.med5EvEbitda||c.medEvEbitda;
+    const evEbit=c.med5EvEbit||c.medEvEbit, evFcf=c.med5EvFcf||c.medEvFcf;
     const ebitM=c.ebitM&&c.ebitM[9], roic=c.roic&&c.roic[9];
-    return{key:coKeyOf(c),name:c.name,ticker:c.ticker,per,evEbitda,ebitM,roic,isCur};
+    return{key:coKeyOf(c),name:c.name,ticker:c.ticker,per,evEbitda,evEbit,evFcf,ebitM,roic,isCur};
   };
   const curRow=toRow(co,true);
-  const peerRows=peerKeys.map(k=>toRow(DB[k],false)).filter(r=>r.per!=null||r.evEbitda!=null);
+  const peerRows=peerKeys.map(k=>toRow(DB[k],false)).filter(r=>r.per!=null||r.evEbitda!=null||r.evEbit!=null||r.evFcf!=null);
   const rival=(FICHA[key]||{}).rival;
   const showRivalRow=!!(rival&&rival.ticker&&!peerRows.some(r=>r.ticker===rival.ticker));
-  if(!peerRows.length && !showRivalRow) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.6;"><b>Sin comparables todavía.</b> No hay otra empresa en tu cartera clasificada en el mismo sector (${bucket}) con múltiplos calculados, y ${co.name} no tiene un competidor directo guardado en su ficha. Añade alguna más de ${bucket} para activar esta vista — por ahora solo comparamos entre las empresas que ya tienes en tu Excel.</div></div>`;
+  const sref=SECTOR_REF[bucket];
+  const showSectorRef=!!(sref&&(sref.pervRef!=null||sref.evfRef!=null));
+  if(!peerRows.length && !showRivalRow && !showSectorRef) return `<div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--sub);line-height:1.6;"><b>Sin comparables todavía.</b> No hay otra empresa en tu cartera clasificada en el mismo sector (${bucket}) con múltiplos calculados, ${co.name} no tiene un competidor directo guardado en su ficha, y no hay referencia de sector para "${bucket}". Añade alguna más de ${bucket} para activar esta vista.</div></div>`;
   const medPer=peerRows.length?_median(peerRows.map(r=>r.per)):null, medEvEbitda=peerRows.length?_median(peerRows.map(r=>r.evEbitda)):null;
+  const medEvEbit=peerRows.length?_median(peerRows.map(r=>r.evEbit)):null, medEvFcf=peerRows.length?_median(peerRows.map(r=>r.evFcf)):null;
+  // Para comparar la valoración usamos la mediana de tu cartera si hay al menos 1 comparable;
+  // si no, caemos a la referencia de sector (pervRef) — mismo listón que usa sectorRefFor() en el resto de la app.
+  const perBench=medPer!=null?medPer:(sref?sref.pervRef:null);
   const valLabel=(v,med)=>{ if(v==null||med==null) return{t:'—',c:'var(--muted)'}; const d=(v-med)/med; return d>0.05?{t:'Más exigente',c:'#dc2626'}:d<-0.05?{t:'Menos exigente',c:'#16a34a'}:{t:'En línea',c:'#d97706'};};
-  const curLabel=valLabel(curRow.per,medPer);
+  const curLabel=valLabel(curRow.per,perBench);
   const roicLabel=(()=>{const peerMedRoic=peerRows.length?_median(peerRows.map(r=>r.roic)):null; if(curRow.roic==null||peerMedRoic==null) return ''; const d=curRow.roic-peerMedRoic; return d>2?'por encima de':d<-2?'por debajo de':'en línea con';})();
   const allRows=[curRow,...peerRows];
   const fmtx=v=>v!=null?Math.round(v)+'x':'—';
   const fmtp=v=>v!=null?v.toFixed(0)+'%':'—';
   return`<div>
   <div class="card" style="margin-bottom:10px;">
-    <div class="ctitle">Comparables — empresas de tu cartera en ${bucket}</div>
-    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">Fila superior = tu cartera (PER y EV/EBITDA mediana 5Y de cada empresa, o 10Y si no hay 5Y; margen EBIT y ROIC del último año). ${showRivalRow?`Debajo, tu competidor directo según la ficha de ${co.name} (dato en vivo vía Finnhub, no de tu Excel).`:''}</div>
-    ${peerRows.length?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
-      ${co.name} cotiza con una valoración <b style="color:${curLabel.c};">${curLabel.t.toLowerCase()}</b> que la mediana del grupo (${peerRows.length} comparable${peerRows.length===1?'':'s'})${roicLabel?`, con un ROIC <b>${roicLabel}</b> la mediana del grupo`:''}.
+    <div class="ctitle">Comparables — ${bucket}</div>
+    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">Fila superior = tu cartera (PER, EV/EBITDA, EV/EBIT y EV/FCF mediana 5Y de cada empresa, o 10Y si no hay 5Y; margen EBIT y ROIC del último año). ${showRivalRow?`Luego tu competidor directo según la ficha de ${co.name} (dato en vivo vía Finnhub, no de tu Excel). `:''}${showSectorRef?`Al final, la referencia general del sector "${bucket}" (no son empresas concretas, es el listón que usa el resto de la app).`:''}</div>
+    ${(peerRows.length||showSectorRef)?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
+      ${co.name} cotiza con una valoración <b style="color:${curLabel.c};">${curLabel.t.toLowerCase()}</b> que ${medPer!=null?`la mediana del grupo (${peerRows.length} comparable${peerRows.length===1?'':'s'})`:`la referencia del sector "${bucket}"`}${roicLabel?`, con un ROIC <b>${roicLabel}</b> la mediana del grupo`:''}.
     </div>`:''}
-    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:480px;">
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:620px;">
       <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};">
         <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Empresa</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">PER</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBITDA</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBIT</th>
+        <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/FCF</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">Valoración</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">Mg. EBIT</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">ROIC</th>
@@ -6799,15 +6808,19 @@ function rComparables(){
             <td style="padding:6px 8px;font-weight:${r.isCur?'800':'600'};color:${r.isCur?co.color:'var(--text)'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker}${r.isCur?' · este activo':''}</div></td>
             <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.per)}</td>
             <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbitda)}</td>
+            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbit)}</td>
+            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evFcf)}</td>
             <td style="text-align:center;padding:6px 5px;font-weight:700;color:${lbl.c};">${lbl.t}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.ebitM)}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
           </tr>`;
         }).join('')}
         ${peerRows.length?`<tr style="background:${_dm()?'#161b27':'#f9f8f6'};">
-          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Mediana de los comparables</td>
+          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Mediana de tu cartera</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medPer)}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbitda)}</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbit)}</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvFcf)}</td>
           <td style="text-align:center;padding:6px 5px;">—</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.ebitM)))}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.roic)))}</td>
@@ -6816,9 +6829,21 @@ function rComparables(){
           <td style="padding:6px 8px;font-weight:700;color:${rival.color||'var(--text)'};">${rival.name} <span style="font-size:8px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${rival.ticker} · competidor directo (ficha)</div></td>
           <td id="comp-rival-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
           <td id="comp-rival-evebitda" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
+          <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+          <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
           <td id="comp-rival-val" style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">—</td>
           <td id="comp-rival-ebitm" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
           <td id="comp-rival-roic" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+        </tr>`:''}
+        ${showSectorRef?`<tr style="border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};background:${_dm()?'#101522':'#f5f6fb'};">
+          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Referencia sector (${bucket}) <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">sector</span><div style="font-size:9px;color:var(--muted);font-weight:500;">listón general, no una empresa</div></td>
+          <td style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">${fmtx(sref.pervRef)}</td>
+          <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+          <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+          <td style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">${fmtx(sref.evfRef)}</td>
+          <td style="text-align:center;padding:6px 5px;">—</td>
+          <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
+          <td style="text-align:center;padding:6px 5px;color:var(--muted);">${fmtp(sref.roicRef)}</td>
         </tr>`:''}
       </tbody>
     </table></div>
