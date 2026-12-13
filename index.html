@@ -803,6 +803,9 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
 /* JOVEN badge */
 .joven-badge{font-size:8px;font-weight:600;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;padding:0 5px;border-radius:6px;}
 .dark .joven-badge{background:#0c1832;color:#7ab4f5;border-color:#1e3a6e;}
+/* PILAR badge (clasificación manual: núcleo de cartera vs satélite) */
+.pilar-badge{font-size:8px;font-weight:700;background:#fffbeb;color:#92400e;border:1px solid #fde68a;padding:0 5px;border-radius:6px;}
+.dark .pilar-badge{background:#2a1f05;color:#fbbf24;border-color:#574010;}
 /* Static HTML heading colors */
 .dark .page-title{color:var(--text) !important;}
 /* Dark toggle button */
@@ -5218,7 +5221,7 @@ function getPositionFor(key){try{const r=localStorage.getItem('pos_'+key);return
 // Los datos (empresas importadas, precios de compra, ajustes) viven en localStorage → son locales
 // de este navegador. Esto permite exportar un código y restaurarlo en el móvil.
 const _BACKUP_PREFIXES=['vi_import_','pos_','vi_drive_','vi_mults_','vi_yf_','vi_domain_','vi_possym_'];
-const _BACKUP_KEYS=['vi_watchlist','vi_hidden','finnhub_api_key','fmp_api_key','td_api_key','vi_base_cur'];
+const _BACKUP_KEYS=['vi_watchlist','vi_hidden','vi_pilares','finnhub_api_key','fmp_api_key','td_api_key','vi_base_cur'];
 function _collectBackup(){
   const out={};
   for(let i=0;i<localStorage.length;i++){
@@ -9429,6 +9432,17 @@ function getImportedData(ticker){
   catch(e){return null;}
 }
 
+// Clasificación manual «Pilar» (núcleo de la cartera) vs «Satélite» (resto) — puramente visual
+// y de filtro, no afecta a ningún cálculo. Se guarda como el resto de ajustes del usuario.
+function getPilares(){try{return new Set(JSON.parse(localStorage.getItem('vi_pilares')||'[]'));}catch(e){return new Set();}}
+function isPilar(key){return getPilares().has(key);}
+function togglePilar(key){
+  const s=getPilares();
+  if(s.has(key)) s.delete(key); else s.add(key);
+  try{localStorage.setItem('vi_pilares',JSON.stringify([...s]));}catch(e){}
+  renderCartera();
+}
+
 function getAllPortfolioCompanies(){
   const base=DASH_COMPANIES.filter(c=>!HIDDEN.has(c.key)); // excluir empresas ocultadas
   const keys=new Set(base.map(c=>c.key));
@@ -9988,6 +10002,8 @@ function renderCartera(){
     zona: {lbl:'En zona de compra', test:r=>r.m.price!=null&&r.m.price15!=null&&r.m.price<=r.m.price15*1.03},
     comprar:{lbl:'Veredicto COMPRAR', test:r=>r.m.verdict==='COMPRAR'},
     mds:  {lbl:'MdS > 15%',  test:r=>r.m.mds!=null&&r.m.mds>=15},
+    pilar:{lbl:'⭐ Solo pilares', test:r=>isPilar(r.co.key)},
+    satelite:{lbl:'Solo satélite (no pilares)', test:r=>!isPilar(r.co.key)},
   };
   if(!FILTERS[_cartFilter]) _cartFilter='all';
   const hidden=ranked.filter(r=>!FILTERS[_cartFilter].test(r)).length;
@@ -10050,7 +10066,7 @@ function renderCartera(){
     <div class="cartera-logo-fallback" style="background:${co.color};display:none;">${k.substring(0,2)}</div>
   </td>
   <td style="cursor:pointer;" onclick="setView('analysis');setTimeout(()=>{if(DB['${k}'])switchCo('${k}');},80);" title="Abrir análisis de ${co.name}">
-    <div class="cartera-co-name" title="${co.name}">${shortCoName(co.name)}</div>
+    <div class="cartera-co-name" title="${co.name}">${shortCoName(co.name)}${isPilar(k)?' <span class="pilar-badge" title="Marcada como empresa PILAR (núcleo de tu cartera)">⭐ PILAR</span>':''}</div>
     <div class="cartera-ticker" style="cursor:pointer;" onclick="event.stopPropagation();promptListing('${k}')"
          title="Bolsa: ${m.yfSym}${m.curDet?'':' (divisa deducida del ticker, aún sin confirmar)'} · pulsa para cambiar">${co.ticker}
       ${m.escalaMal?`<span class="cart-escala" title="El precio (${m.yfSym}) es ${m.escala>=1?m.escala.toFixed(1)+' veces mayor':(1/m.escala).toFixed(1)+' veces menor'} que tu objetivo de precio. Suele significar que la cotización es de otra bolsa o de un ADR (que equivale a varias acciones), y entonces el margen de seguridad no vale. Pulsa para elegir la cotización correcta.">⚠</span>`:''}
@@ -10086,6 +10102,7 @@ function renderCartera(){
   ${qual(m.salesG5,v=>(v>=0?'+':'')+v.toFixed(0)+'%',v=>v>=sref.cagr,v=>v<sref.cagr*0.6,`Crecimiento anual de ventas de los últimos 5 años vs su sector (${sref.fuente}: ~${Math.round(sref.cagr)}%)`)}
   <td style="text-align:center;" onclick="event.stopPropagation();">
     <div style="display:flex;gap:2px;justify-content:center;align-items:center;">
+      <button class="cartera-action-btn" style="${isPilar(k)?'background:#fffbeb;border-color:#fde68a;':''}" title="${isPilar(k)?'Quitar de «Pilares»':'Marcar como empresa PILAR (núcleo de tu cartera)'}" onclick="togglePilar('${k}')">${isPilar(k)?'⭐':'☆'}</button>
       ${driveUrl
         ? `<a href="${driveUrl}" target="_blank" rel="noopener" class="cartera-action-btn" title="Abrir tu hoja de cálculo en Drive para comparar" style="text-decoration:none;display:inline-block;">📊</a>`
         : `<button class="cartera-action-btn" title="Añadir enlace de Google Sheets" onclick="promptDriveUrl('${k}')">＋📊</button>`}
