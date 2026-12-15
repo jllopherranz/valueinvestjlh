@@ -5280,6 +5280,10 @@ function applyBackup(str){
   const c=_backupCounts(o);
   if(!confirm('Restaurar '+c.co+' empresa(s) y '+c.pos+' precio(s) de compra en este dispositivo.\nSe combinará con lo que ya tengas. ¿Continuar?')) return;
   Object.entries(o).forEach(([k,v])=>{try{localStorage.setItem(k,v);}catch(e){}});
+  // Si la copia trae el enlace de Drive de alguna empresa de fábrica reimportada (sin sus
+  // datos, que se descartan a propósito — ver _collectBackup), que se sincronice sola al
+  // arrancar: si no, esa empresa se vería con las cifras genéricas hasta pulsar «Sincronizar».
+  try{localStorage.setItem('vi_sync_after_restore','1');}catch(e){}
   alert('✅ Copia restaurada. Recargando…');
   location.reload();
 }
@@ -9643,6 +9647,14 @@ function updateDashCoRow(key,price,pct,change){
   setTimeout(()=>{fetchDashPrices();},400);
   setTimeout(()=>{fetchDashNews();},1400);
   setTimeout(()=>{ if(typeof paintAutoSyncBtn==='function') paintAutoSyncBtn(); if(typeof maybeAutoSync==='function') maybeAutoSync(); },1800);
+  // Justo después de restaurar una copia de seguridad (ver applyBackup): si trajo el enlace
+  // de Drive de alguna empresa de fábrica reimportada pero no sus datos (se descartan a
+  // propósito), sincroniza sola para no dejarla con las cifras genéricas hasta que el
+  // usuario pulse «Sincronizar» a mano.
+  if(localStorage.getItem('vi_sync_after_restore')==='1'){
+    localStorage.removeItem('vi_sync_after_restore');
+    setTimeout(()=>{ if(typeof refreshAllImports==='function') refreshAllImports(true); },2200);
+  }
 })();
 
 // ═══════════════════════════════════════════════════════════════════
