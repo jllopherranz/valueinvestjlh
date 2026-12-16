@@ -5256,9 +5256,11 @@ function _collectBackup(){
   // DENTRO del bloque de importación (ver promptDriveUrl) — justo el que se descarta arriba.
   // Lo añadimos aparte (clave suelta vi_drive_) para que no se pierda: con eso solo, «Sincronizar
   // con hojas» en el otro dispositivo recupera el resto de datos de esa empresa automáticamente.
+  // OJO: solo cuando hay un vi_import_ real de por medio — si no, _sheetUrlFor cae al enlace
+  // POR DEFECTO de la app (DASH_COMPANIES) y lo exportaríamos sin necesidad (ya está en el código).
   BUILTIN_KEYS.forEach(k=>{
-    const url=_sheetUrlFor(k);
-    if(url) out['vi_drive_'+k]=url;
+    const imp=getImportedData(k);
+    if(imp&&imp.driveUrl) out['vi_drive_'+k]=imp.driveUrl;
   });
   return out;
 }
