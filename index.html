@@ -3497,6 +3497,7 @@ function avgTargetsFor(arg){
 
 // ── COMPANY SWITCH ──
 function switchCo(k){
+  window.scrollTo(0,0); // al entrar en una empresa, siempre arriba del todo (si no, a veces queda a mitad de página)
   co=DB[k];price=_lastKnownPrice(k)||co.price;simPrice=null;simMode=false;_livePrice=null;_priceLive=false;_projSource='sheet';_projManual=false;
   document.getElementById('price-inp').value=price;
   document.getElementById('price-change').textContent='';
@@ -7725,6 +7726,7 @@ function setView(v){
     if(hdrPG) hdrPG.style.display='';
     _navOn(btnA);
     localStorage.setItem('vi_view','analysis');
+    window.scrollTo(0,0); // al entrar en el análisis desde otra vista, siempre arriba del todo
     updateEarningsBadge();                          // resultados de la empresa actual
     if(!document.querySelector('.tab.active')) showTab('resumen');
   }
@@ -9615,7 +9617,7 @@ function updateDashCoRow(key,price,pct,change){
     {t:'academia',l:'Academia',ic:'book'},
     {t:'tesis',l:'Tesis IA',ic:'cpu'},
   ];
-  document.getElementById('tabs').innerHTML=TABS.map(t=>`<button class="tab" data-t="${t.t}" onclick="showTab('${t.t}')">${svgIcon(t.ic)}${t.l}</button>`).join('');
+  document.getElementById('tabs').innerHTML=TABS.map(t=>`<button class="tab" data-t="${t.t}" onclick="window.scrollTo(0,0);showTab('${t.t}')">${svgIcon(t.ic)}${t.l}</button>`).join('');
   // Iconos de línea en cabecera y navegación
   const _setIc=(id,name)=>{const e=document.getElementById(id);if(e)e.innerHTML=svgIcon(name,'ic-lg');};
   _setIc('brand-ic','activity'); _setIc('nic-dash','briefcase'); _setIc('nic-watch','eye'); _setIc('nic-mercat','barchart'); _setIc('nic-anly','activity');
