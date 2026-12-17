@@ -11088,7 +11088,18 @@ function buildFairValueChart(){
 
 // Histórico diario de cierres (Yahoo) para los indicadores técnicos
 // Devuelve {closes,times} — times en segundos epoch, mismo índice que closes (cierres nulos filtrados)
-async function fetchDailyHistory(ticker,range){
+// Traduce el rango de Yahoo (1mo/1y/10y…) a nº de velas diarias aprox. para pedirlas a Twelve Data.
+function _tdOutputsizeForRange(range){
+  const map={'1mo':30,'3mo':70,'6mo':135,'1y':260,'2y':520,'5y':1300,'10y':2600,'max':5000};
+  return map[range]||260;
+}
+// Un único intento de Yahoo para UN rango concreto, con los proxies CORS gratuitos en paralelo
+// (son servicios sin SLA que se caen, empiezan a cobrar sin aviso o se quedan colgados — cuál
+// falla cambia de un día para otro). Antes se probaban EN SERIE (hasta 6 intentos de 8s cada uno =
+// hasta ~48s muertos si el primero que suele funcionar fallaba ese día, dando la sensación de
+// pestaña "colgada"/rota). Ahora se lanzan los 6 EN PARALELO con el mismo timeout: el tiempo total
+// de espera es como mucho un timeout, no la suma de los 6, y basta con que UNO cualquiera responda.
+async function _fetchYahooHistOnce(ticker,range){
   const url=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=${range||'1y'}`;
   const parse=d=>{
     const q=d?.chart?.result?.[0];
@@ -11098,12 +11109,6 @@ async function fetchDailyHistory(ticker,range){
     for(let i=0;i<closesRaw.length;i++){ if(closesRaw[i]!=null){ closes.push(closesRaw[i]); times.push(timesRaw[i]); volumes.push(Array.isArray(volsRaw)?(volsRaw[i]??0):0); } }
     return closes.length?{closes,times,volumes}:null;
   };
-  // Varios proxies CORS gratuitos en cascada: son servicios sin SLA que se caen o empiezan a
-  // cobrar sin aviso. Orden verificado en navegador real (10-nov-2026): codetabs y allorigins/raw
-  // se quedan colgados sin responder (8s muertos cada uno antes de pasar al siguiente), thingproxy
-  // y corsproxy.org fallan rápido pero nunca responden (bloqueo CORS del propio proxy), y
-  // corsproxy.io exige ya API key de pago (401 inmediato). El único que de verdad funciona es
-  // allorigins/get — va primero para no quemar ~16s muertos en cada fetch antes de acertar.
   const attempts=[
     {u:'https://api.allorigins.win/get?url='+encodeURIComponent(url), unwrap:r=>JSON.parse(r.contents||'{}')},
     {u:'https://thingproxy.freeboard.io/fetch/'+url, unwrap:r=>r},
@@ -11112,15 +11117,37 @@ async function fetchDailyHistory(ticker,range){
     {u:'https://api.allorigins.win/raw?url='+encodeURIComponent(url), unwrap:r=>r},
     {u:'https://corsproxy.io/?url='+encodeURIComponent(url), unwrap:r=>r}, // de pago desde 2026; se deja por si vuelve a ser gratis
   ];
-  for(const a of attempts){
+  const results=await Promise.allSettled(attempts.map(async a=>{
+    const r=await fetch(a.u,{signal:AbortSignal.timeout(12000)});
+    if(!r.ok) throw new Error('http '+r.status);
+    const parsed=parse(a.unwrap(await r.json()));
+    if(!parsed) throw new Error('sin datos');
+    return parsed;
+  }));
+  for(const res of results){ if(res.status==='fulfilled') return res.value; }
+  return null;
+}
+// Si el rango grande pedido (p.ej. 10y para el Técnico) falla entero — payload más pesado, más
+// probable que los proxies gratuitos se caigan o tarden de más —, se reintenta con un rango más
+// ligero antes de rendirse: peor que 10 años de histórico, pero mucho mejor que nada.
+const _RANGE_FALLBACK={'max':'10y','10y':'1y','5y':'1y','2y':'1y'};
+async function fetchDailyHistory(ticker,range){
+  // Si el usuario tiene puesta su key de Twelve Data (ver Mercado), se prueba primero: llamada
+  // directa sin proxy CORS, mucho más fiable que la cascada de proxies gratuitos de más abajo.
+  // Si falla (símbolo no soportado, sin key, etc.) se sigue con Yahoo normalmente, sin romper nada.
+  if(getTDKey()){
     try{
-      const r=await fetch(a.u,{signal:AbortSignal.timeout(8000)});
-      if(!r.ok) continue;
-      const parsed=parse(a.unwrap(await r.json()));
-      if(parsed) return parsed;
+      const h=await _tdFetchHist(ticker,_tdOutputsizeForRange(range));
+      if(h&&h.closes&&h.closes.length>=30) return h;
     }catch(e){}
   }
-  return null;
+  let r=range||'1y';
+  while(true){
+    const h=await _fetchYahooHistOnce(ticker,r);
+    if(h) return h;
+    if(!_RANGE_FALLBACK[r]) return null;
+    r=_RANGE_FALLBACK[r];
+  }
 }
 function _sma(a,n){if(!a||a.length<n)return null;let s=0;for(let i=a.length-n;i<a.length;i++)s+=a[i];return s/n;}
 function _rsi(a,n){n=n||14;if(!a||a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];if(d>=0)g+=d;else l-=d;}const rs=l===0?100:g/l;return 100-100/(1+rs);}
