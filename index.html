@@ -103,13 +103,13 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .kpi-def{margin-bottom:7px;}
 .kpi-analysis{padding:8px 10px;border-radius:8px;margin-bottom:7px;font-weight:500;}
 /* ── Datos y Análisis: tarjetas de métrica, todas al mismo tamaño (etiqueta/valor/gráfico con altura fija) ── */
-.dan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;}
-.dan-tile{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;}
+.dan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,180px));gap:10px;}
+.dan-tile{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;width:100%;}
 .dan-tile-head{display:flex;align-items:center;gap:6px;}
-.dan-tile-lbl{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;flex:1;min-width:0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:23.4px;}
-.dan-tile-val{font-size:11px;font-weight:700;margin-top:4px;line-height:1.3;min-height:28px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.dan-tile-yoy{font-size:9.5px;font-weight:700;margin-top:2px;min-height:13px;}
-.dan-tile-chart{margin-top:6px;height:30px;}
+.dan-tile-lbl{font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;flex:1;min-width:0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:24.7px;}
+.dan-tile-val{font-size:12px;font-weight:700;margin-top:5px;line-height:1.3;min-height:31px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.dan-tile-yoy{font-size:10px;font-weight:700;margin-top:2px;min-height:14px;}
+.dan-tile-chart{margin-top:7px;height:36px;}
 /* ── NEW: Reverse DCF + Stress + FCF Quality cards ── */
 .rev-dcf-card{background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);border:1.5px solid #f59e0b;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
 .stress-card{background:linear-gradient(135deg,#fef2f2 0%,#fee2e2 100%);border:1.5px solid #f87171;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
@@ -7196,11 +7196,11 @@ function rDatosAnalisis(){
   // Igual que spark() pero las barras se reparten a lo ancho del contenedor (flex:1) en vez de
   // quedar pegadas a la derecha con ancho fijo — para las tarjetas de Datos y Análisis, donde el
   // gráfico debe ocupar todo el ancho disponible, de margen a margen.
-  const sparkFull=(series,color)=>{const a=(series||[]).slice(-6);const vals=a.filter(v=>v!=null);if(!vals.length)return'';const mx=Math.max(...vals.map(v=>Math.abs(v)),1);return'<div style="display:flex;align-items:flex-end;gap:3px;height:30px;width:100%;">'+a.map(v=>{const h=v!=null?Math.max(2,Math.round(Math.abs(v)/mx*30)):2;const c=v==null?'#e0ddd8':v<0?'#dc2626':color;return`<div style="flex:1;min-width:3px;height:${h}px;background:${c};border-radius:1px;"></div>`;}).join('')+'</div>';};
+  const sparkFull=(series,color)=>{const a=(series||[]).slice(-6);const vals=a.filter(v=>v!=null);if(!vals.length)return'';const mx=Math.max(...vals.map(v=>Math.abs(v)),1);return'<div style="display:flex;align-items:flex-end;gap:4px;height:36px;width:100%;">'+a.map(v=>{const h=v!=null?Math.max(2,Math.round(Math.abs(v)/mx*36)):2;const c=v==null?'#e0ddd8':v<0?'#dc2626':color;return`<div style="flex:1;min-width:5px;max-width:22px;height:${h}px;background:${c};border-radius:2px;"></div>`;}).join('')+'</div>';};
   // Como sparkFull, pero para tarjetas que mezclan histórico (sólido) con proyección de analistas
   // (contorno discontinuo, más tenue) — últimos 3 años reales + todos los proyectados, mismo
   // lenguaje visual que el gráfico de Ventas y EBIT de más arriba.
-  const sparkProj=(hist,proj,color)=>{const h=(hist||[]).slice(-3),p=proj||[];const all=[...h,...p];const vals=all.filter(v=>v!=null);if(!vals.length)return'';const mx=Math.max(...vals.map(v=>Math.abs(v)),1);return'<div style="display:flex;align-items:flex-end;gap:3px;height:30px;width:100%;">'+all.map((v,i)=>{const ht=v!=null?Math.max(2,Math.round(Math.abs(v)/mx*30)):2;if(i>=h.length) return`<div style="flex:1;min-width:3px;height:${ht}px;border:1.5px dashed ${color};opacity:.55;border-radius:1px;box-sizing:border-box;"></div>`;const c=v==null?'#e0ddd8':color;return`<div style="flex:1;min-width:3px;height:${ht}px;background:${c};border-radius:1px;"></div>`;}).join('')+'</div>';};
+  const sparkProj=(hist,proj,color)=>{const h=(hist||[]).slice(-3),p=proj||[];const all=[...h,...p];const vals=all.filter(v=>v!=null);if(!vals.length)return'';const mx=Math.max(...vals.map(v=>Math.abs(v)),1);return'<div style="display:flex;align-items:flex-end;gap:4px;height:36px;width:100%;">'+all.map((v,i)=>{const ht=v!=null?Math.max(2,Math.round(Math.abs(v)/mx*36)):2;if(i>=h.length) return`<div style="flex:1;min-width:5px;max-width:22px;height:${ht}px;border:1.5px dashed ${color};opacity:.55;border-radius:2px;box-sizing:border-box;"></div>`;const c=v==null?'#e0ddd8':color;return`<div style="flex:1;min-width:5px;max-width:22px;height:${ht}px;background:${c};border-radius:2px;"></div>`;}).join('')+'</div>';};
   // métricas
   const salesG5=cagr(co.sales[9],co.sales[4],5), salesYoY=pct(co.sales[9],co.sales[8]);
   // Proyección a 5 años (o los que traiga el Excel/consenso): del último año real al último
