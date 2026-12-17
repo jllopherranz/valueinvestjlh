@@ -102,6 +102,14 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .kpi.expanded .kpi-expand-arrow{transform:rotate(180deg);}
 .kpi-def{margin-bottom:7px;}
 .kpi-analysis{padding:8px 10px;border-radius:8px;margin-bottom:7px;font-weight:500;}
+/* ── Datos y Análisis: tarjetas de métrica, todas al mismo tamaño (etiqueta/valor/gráfico con altura fija) ── */
+.dan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;}
+.dan-tile{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;}
+.dan-tile-head{display:flex;align-items:center;gap:6px;}
+.dan-tile-lbl{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;flex:1;min-width:0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:23.4px;}
+.dan-tile-val{font-size:11px;font-weight:700;margin-top:4px;line-height:1.3;min-height:28px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.dan-tile-yoy{font-size:9.5px;font-weight:700;margin-top:2px;min-height:13px;}
+.dan-tile-chart{margin-top:6px;height:30px;}
 /* ── NEW: Reverse DCF + Stress + FCF Quality cards ── */
 .rev-dcf-card{background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);border:1.5px solid #f59e0b;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
 .stress-card{background:linear-gradient(135deg,#fef2f2 0%,#fee2e2 100%);border:1.5px solid #f87171;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
@@ -7229,7 +7237,7 @@ function rDatosAnalisis(){
   const niG5=(niPrev5>0&&niCur>0)?cagr(niCur,niPrev5,5):null;
   const s=sectorRefFor(co);   // listones de sector — para comentarios reales con cifras, no genéricos
   const blocks=[
-   {title:'📊 Crecimiento',sheet:'1.IS',items:[
+   {id:'dancrec',title:'📊 Crecimiento',sheet:'1.IS',items:[
      {icon:'📦',label:'Ventas',value:''+curSymG()+N0(co.sales[9])+'M · '+(salesG5>=0?'+':'')+salesG5.toFixed(0)+'%/año',series:co.sales,color:'#2563eb',status:salesG5>=12?'pos':salesG5>=5?'warn':'neg',why:'La facturación es el motor: sin crecimiento de ventas, lo demás cuesta sostenerlo.',watch:'Último año '+(salesYoY>=0?'+':'')+salesYoY.toFixed(0)+'% vs media 5Y '+salesG5.toFixed(0)+'%'+(Math.abs(salesYoY-salesG5)>=5?(salesYoY<salesG5?' — ritmo frenándose frente a su propia media.':' — acelerando frente a su propia media.'):' — ritmo estable.')+' Frente al sector ('+s.cagr+'%/año), tu crecimiento es '+((salesG5-s.cagr)>=0?'+':'')+(salesG5-s.cagr).toFixed(0)+'pp.',bench:'>10%/año',sectorField:'cagr',sectorValue:salesG5,sectorUnit:'%'},
      ...(hasSalesProj?[{icon:'🔭',label:'Proyección Ventas '+co.pS.length+'Y',value:(salesProjG>=0?'+':'')+salesProjG.toFixed(1)+'%/año proyectado',customSpark:sparkProj(co.sales,co.pS,'#2563eb'),series:[...co.sales.slice(-3),...co.pS],chartLabels:[...co.years.slice(-3).map(String),...co.pY.map(y=>y+'e')],chartHistN:3,color:'#2563eb',status:salesProjGap>=-2?'pos':salesProjGap>=-6?'warn':'neg',why:'Ritmo de crecimiento que espera el consenso de analistas de tu Excel para los próximos '+co.pS.length+' años, comparado con tu propio histórico de 5 años — no es un dato tuyo, es la expectativa del mercado.',watch:'Histórico 5Y '+(salesG5>=0?'+':'')+salesG5.toFixed(1)+'%/año → proyectado '+(salesProjG>=0?'+':'')+salesProjG.toFixed(1)+'%/año ('+(salesProjGap>=0?'+':'')+salesProjGap.toFixed(1)+'pp). '+(salesProjGap<=-6?'Desaceleración marcada: vigila si se cumple o si el negocio sorprende al alza.':salesProjGap<=-2?'Desaceleración moderada, normal según va madurando el negocio.':salesProjGap>=2?'Los analistas esperan que acelere frente a su propio histórico.':'Ritmo estable frente al histórico.'),bench:'manteniendo o acelerando'}]:[]),
      {icon:'💼',label:'Margen EBITDA',value:P(co.ebitdaM[9])+' ('+_pp(ebMT)+' 5Y)',series:co.ebitdaM,color:'#b45309',status:(co.ebitdaM[9]>=25&&ebMT!=null&&ebMT>=-1)?'pos':(ebMT!=null&&ebMT<-3?'neg':'warn'),why:'Rentabilidad operativa bruta. Alto y estable = poder de fijar precios.',watch:'Tendencia 5Y: '+_pp(ebMT)+'. Frente al sector ('+s.ebitdaMg+'%), tu margen está '+((co.ebitdaM[9]-s.ebitdaMg)>=0?'+':'')+(co.ebitdaM[9]-s.ebitdaMg).toFixed(0)+'pp.',bench:'>25%',sectorField:'ebitdaMg',sectorValue:co.ebitdaM[9],sectorUnit:'%'},
@@ -7241,18 +7249,18 @@ function rDatosAnalisis(){
      {icon:'📈',label:'EPS',value:curSymG()+N(co.eps[9],2)+(epsG5!=null?' · '+(epsG5>=0?'+':'')+epsG5.toFixed(0)+'%/año':''),series:co.eps,color:'#7c3aed',status:lossEbit>0?'neg':(epsG5!=null&&epsG5>=10?'pos':'warn'),why:'Beneficio neto repartido entre el número de acciones. Puede crecer más rápido que el beneficio total si hay recompras, o más despacio si hay dilución.',watch:(niG5!=null&&epsG5!=null)?('Beneficio neto '+(niG5>=0?'+':'')+niG5.toFixed(0)+'%/año, EPS '+(epsG5>=0?'+':'')+epsG5.toFixed(0)+'%/año: '+(epsG5>niG5+1?'el EPS crece más rápido → recompras netas de acciones.':epsG5<niG5-1?'el EPS crece más despacio → dilución neta.':'crecen en línea, sin dilución ni recompras relevantes.')):'Sin histórico de 5 años suficiente para comparar con el beneficio neto.',bench:'sin años en pérdidas'},
      ...(di!=null?[{icon:'🧾',label:'Dilución de acciones',value:(di>0?'+':'')+(+di).toFixed(1)+'%/año'+(_dil.real?'':' (est.)'),color:di<=0?'#16a34a':'#dc2626',status:di<=0?'pos':di<=1.5?'warn':'neg',why:'Emitir acciones reparte el pastel entre más socios; recomprar lo concentra.',watch:dilutionLabel(co),bench:'≤0% (recompra)'}]:[])
    ]},
-   {title:'🎯 Rentabilidad del capital (ROIC)',sheet:'3.ROIC',items:[
+   {id:'danroic',title:'🎯 Rentabilidad del capital (ROIC)',sheet:'3.ROIC',items:[
      {icon:'🎯',label:'ROIC vs WACC',value:P(co.roic[9])+' vs WACC '+co.wacc+'% ('+_pp(spread)+')',series:co.roic,color:'#b45309',status:spread==null?'warn':(spread>=10?'pos':spread>=0?'warn':'neg'),why:'Si el retorno sobre el capital (ROIC) supera su coste (WACC), crecer CREA valor; si no, lo destruye.',watch:'Spread actual '+_pp(spread)+'. Frente al sector (ROIC '+s.roicRef+'%), tu ROIC está '+((co.roic[9]-s.roicRef)>=0?'+':'')+(co.roic[9]-s.roicRef).toFixed(0)+'pp.',bench:'ROIC > WACC+10pp',sectorField:'roicRef',sectorValue:co.roic[9],sectorUnit:'%'},
      {icon:'📉',label:'Tendencia y consistencia',value:_pp(roicT)+' 5Y · '+roicBelow+' año(s) < WACC',series:co.roic,color:'#0891b2',status:(roicT!=null&&roicT>=0&&roicBelow===0)?'pos':((roicT!=null&&roicT<-5)||roicBelow>=3?'neg':'warn'),why:'Un ROIC alto y sostenido indica foso; uno que cae o baja del WACC en crisis indica fragilidad.',watch:roicBelow+' de los últimos 10 años con ROIC por debajo del WACC ('+co.wacc+'%). Tendencia 5Y: '+_pp(roicT)+'.',bench:'estable y > WACC'},
    ]},
-   {title:'💵 Flujo de caja (FCF)',sheet:'2.FCF',items:[
+   {id:'danfcf',title:'💵 Flujo de caja (FCF)',sheet:'2.FCF',items:[
      {icon:'💧',label:'Free Cash Flow',value:''+curSymG()+N0(co.fcf[9])+'M',series:co.fcf,color:'#16a34a',status:negFcf>=2?'neg':(co.fcf[9]>0?'pos':'warn'),why:'La caja real tras operar e invertir. Es lo único que paga dividendos, recompras y deuda.',watch:(negFcf>0?(negFcf+' año(s) con FCF negativo en la última década.'):('FCF positivo todos los años; margen actual '+P(co.fcfM[9])+'.'))+spinCaveat,bench:'positivo y creciente'},
      {icon:'🪙',label:'FCF por acción',value:curSymG()+N(co.fcfps[9],2),series:co.fcfps,color:'#16a34a',status:negFcf>=2?'neg':(co.fcf[9]>0?'pos':'warn'),why:'El FCF repartido entre acciones — compáralo con el EPS: si el FCF/acc. es menor, el beneficio contable no se está convirtiendo del todo en caja.',watch:'FCF/acción '+curSymG()+N(co.fcfps[9],2)+' vs EPS '+curSymG()+N(co.eps[9],2)+': '+(co.fcfps[9]>=co.eps[9]?'convierte el beneficio en caja real (o más).':'convierte menos caja que beneficio contable — vigila la calidad del beneficio.'),bench:'creciente'},
      {icon:'💦',label:'Margen FCF',value:P(co.fcfM[9])+' ('+_pp(fcfMT)+' 5Y)',series:co.fcfM,color:'#16a34a',status:co.fcfM[9]>=15?'pos':co.fcfM[9]>=8?'warn':'neg',why:'Qué % de cada euro de ventas acaba en caja libre. Más alto = más eficiente.',watch:'Tendencia 5Y: '+_pp(fcfMT)+'. Frente al sector ('+s.fcfMg+'%), tu margen FCF está '+((co.fcfM[9]-s.fcfMg)>=0?'+':'')+(co.fcfM[9]-s.fcfMg).toFixed(0)+'pp.',bench:'>15%',sectorField:'fcfMg',sectorValue:co.fcfM[9],sectorUnit:'%'},
      {icon:'💎',label:'Calidad del beneficio (FCF/Bº)',value:(q.ratio*100).toFixed(0)+'% · '+q.label,color:q.color,status:q.ratio>=0.85?'pos':q.ratio>=0.7?'warn':'neg',why:'Cuánto del beneficio contable se convierte en caja real. Si es bajo, el beneficio es "de papel".',watch:'FCF medio 5Y '+curSymG()+N(q.totalFCF)+'M vs beneficio medio 5Y '+curSymG()+N(q.totalNI)+'M → conversión del '+(q.ratio*100).toFixed(0)+'%.',bench:'>85%'},
      ...(cx!=null?[{icon:'🔨',label:'CapEx / Ventas',value:cx+'%',color:'#b45309',status:cx<5?'pos':cx<12?'warn':'neg',why:'Cuánto reinvierte en activos para operar. Bajo = negocio "ligero" que retiene más caja.',watch:cx>=12?('CapEx del '+cx+'% de las ventas — capital intensivo; mira si esa inversión se refleja luego en ROIC/FCF.'):('CapEx del '+cx+'% de las ventas — negocio ligero en activos.'),bench:'<5%'}]:[])
    ]},
-   {title:'💰 Balance y valoración',sheet:'4.Valoracion',items:[
+   {id:'danval',title:'💰 Balance y valoración',sheet:'4.Valoracion',items:[
      {icon:'🏆',label:'EV/FCF actual vs mediana',value:evfcfAct+'x vs '+Math.round(med5evf)+'x'+(multPrem!=null?' ('+(multPrem>=0?'+':'')+multPrem+'%)':''),color:multPrem!=null&&multPrem<=0?'#16a34a':'#dc2626',status:multPrem==null?'warn':multPrem<=0?'pos':multPrem<=20?'warn':'neg',why:'Cómo de caro cotiza hoy frente a su propia media histórica.',watch:(multPrem>20?('Prima del '+multPrem+'% sobre tu propia mediana ('+Math.round(med5evf)+'x): el mercado descuenta bastante optimismo.'):('A '+(multPrem>=0?'+':'')+multPrem+'% de tu propia mediana ('+Math.round(med5evf)+'x).'))+' Frente al sector (EV/FCF '+s.evfRef+'x), tu múltiplo actual ('+evfcfAct+'x) está '+((evfcfAct-s.evfRef)>=0?'+':'')+(evfcfAct-s.evfRef).toFixed(1)+'x.',bench:'≤ mediana',sectorField:'evfRef',sectorValue:evfcfAct,sectorUnit:'x',sectorInvert:true},
      {icon:'📈',label:'Retorno esperado 5Y',value:(vd.cagr5e>=0?'+':'')+vd.cagr5e+'%/año',color:cagrColor(vd.cagr5e),status:vd.cagr5e>=12?'pos':vd.cagr5e>=6?'warn':'neg',why:'Rentabilidad anualizada estimada hasta tu objetivo promedio 5Y. Es el componente principal del veredicto.',watch:'Compuesto del veredicto: Retorno '+vd.retScore+'/30 + MOAT '+(vd.moatScore??'—')+'/25 + ROIC '+(vd.roicScore??'—')+'/18 + Coherencia '+vd.cohScore+'/15 + MdS '+vd.mdsScore+'/12 = '+vd.totalScore+'/100.',bench:'>12%/año'},
      {icon:'🛡️',label:'Margen de seguridad (1Y)',value:(vd.msBase>=0?'+':'')+vd.msBase+'%',color:potColor(vd.msBase),status:vd.msBase>=15?'pos':vd.msBase>=-5?'warn':'neg',why:'Distancia entre el precio y tu precio justo del próximo año. Colchón ante errores.',watch:'Precio actual '+curSymG()+N(price,2)+' vs precio justo 1Y '+curSymG()+N(vd.fairBase)+'.',bench:'>15%'},
@@ -7321,9 +7329,12 @@ function rDatosAnalisis(){
          ?('Barras claras = años proyectados (del año '+co.pY[0]+'). El EBIT proyectado se estima aplicando el ratio EBIT/EBITDA actual ('+(ebRatioD*100).toFixed(0)+'%) sobre el EBITDA proyectado de tu Excel — no viene como dato directo.')
          :'Esta empresa no tiene ventas/EBITDA proyectados en tu Excel — se muestra solo el histórico.'}</div>
      </div>`;})()}
-   ${(()=>{_danItems=[];return blocks.map(b=>`<div class="card" style="margin-bottom:10px;">
-     <div class="ctitle" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">${b.title}<span style="font-size:9px;font-weight:600;color:var(--muted);background:#f0ede8;padding:2px 7px;border-radius:8px;white-space:nowrap;">hoja ${b.sheet}</span></div>
-     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+   ${(()=>{_danItems=[];return blocks.map(b=>{const bOpen=_secOpen(b.id,true);return`<div class="card" style="margin-bottom:10px;">
+     <div class="sec-fold" onclick="toggleSec('${b.id}')">
+       <div class="ctitle" style="margin:0;">${b.title}<span style="font-size:9px;font-weight:600;color:var(--muted);background:#f0ede8;padding:2px 7px;border-radius:8px;white-space:nowrap;">hoja ${b.sheet}</span></div>
+       <span class="sec-chev" id="chev-${b.id}">${bOpen?'▲ ocultar':'▼ mostrar'}</span>
+     </div>
+     <div id="body-${b.id}" class="dan-grid" style="display:${bOpen?'grid':'none'};margin-top:${bOpen?'8px':'0'};">
      ${b.items.map(it=>{const m=stM[it.status];
        const sectorHtml=it.sectorField?_sectorBarHtml(it.sectorField,it.sectorValue,it.sectorUnit,it.sectorInvert):'';
        const idx=_danItems.length; _danItems.push(Object.assign({},it,{m,sectorHtml}));
@@ -7337,22 +7348,24 @@ function rDatosAnalisis(){
            else if(prev!==0){ const d=(last/prev-1)*100; yoyTxt=(d>=0?'+':'')+d.toFixed(1)+'%'; yoyCol=d>=0?'#16a34a':'#dc2626'; }
          }
        }
-       return`<div data-danid="${idx}" onclick="openDanPopup(this)" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;cursor:pointer;">
-         <div style="display:flex;align-items:center;gap:6px;">
+       const chartHtml=(it.customSpark&&it.series)?(()=>{const cu=/Margen|ROIC|Tendencia/.test(it.label)?'%':/EPS|Beneficio|por acción/.test(it.label)?'$':'M';
+           return`<div data-cs="${it.series.map(v=>v==null?'':v).join(',')}" data-cu="${cu}" data-cl="${it.label}" data-color="${it.color||m.c}" data-labels="${(it.chartLabels||[]).join(',')}" data-histn="${it.chartHistN??''}" onclick="event.stopPropagation();openMetricChart(this)" title="Toca para ampliar el gráfico">${it.customSpark}</div>`;})()
+         :(it.customSpark&&!it.series)?it.customSpark
+         :(it.series&&!it.customSpark)?(()=>{const cu=/Margen|ROIC|Tendencia/.test(it.label)?'%':/EPS|Beneficio|por acción/.test(it.label)?'$':'M';
+           return`<div data-cs="${it.series.map(v=>v==null?'':v).join(',')}" data-cu="${cu}" data-cl="${it.label}" data-color="${it.color||m.c}" onclick="event.stopPropagation();openMetricChart(this)" title="Toca para ampliar el gráfico">${sparkFull(it.series,it.color||m.c)}</div>`;})()
+         :'';
+       return`<div class="dan-tile" data-danid="${idx}" onclick="openDanPopup(this)">
+         <div class="dan-tile-head">
            <span style="font-size:11px;flex-shrink:0;">${it.icon}</span>
-           <span style="font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;flex:1;min-width:0;">${it.label}</span>
+           <span class="dan-tile-lbl">${it.label}</span>
            <span style="width:9px;height:9px;border-radius:50%;background:${m.c};flex-shrink:0;" title="${m.l}"></span>
          </div>
-         <div style="font-size:11px;font-weight:700;color:${_dm()?'#e2e8f0':'#1a1814'};margin-top:4px;line-height:1.3;">${it.value}</div>
-         ${yoyTxt?`<div style="font-size:9.5px;font-weight:700;color:${yoyCol};margin-top:2px;">${yoyTxt} vs año anterior</div>`:''}
-         ${(it.customSpark&&it.series)?(()=>{const cu=/Margen|ROIC|Tendencia/.test(it.label)?'%':/EPS|Beneficio|por acción/.test(it.label)?'$':'M';
-           return`<div style="margin-top:6px;" data-cs="${it.series.map(v=>v==null?'':v).join(',')}" data-cu="${cu}" data-cl="${it.label}" data-color="${it.color||m.c}" data-labels="${(it.chartLabels||[]).join(',')}" data-histn="${it.chartHistN??''}" onclick="event.stopPropagation();openMetricChart(this)" title="Toca para ampliar el gráfico">${it.customSpark}</div>`;})():''}
-         ${(it.customSpark&&!it.series)?`<div style="margin-top:6px;">${it.customSpark}</div>`:''}
-         ${(it.series&&!it.customSpark)?(()=>{const cu=/Margen|ROIC|Tendencia/.test(it.label)?'%':/EPS|Beneficio|por acción/.test(it.label)?'$':'M';
-           return`<div style="margin-top:6px;" data-cs="${it.series.map(v=>v==null?'':v).join(',')}" data-cu="${cu}" data-cl="${it.label}" data-color="${it.color||m.c}" onclick="event.stopPropagation();openMetricChart(this)" title="Toca para ampliar el gráfico">${sparkFull(it.series,it.color||m.c)}</div>`;})():''}
+         <div class="dan-tile-val" style="color:${_dm()?'#e2e8f0':'#1a1814'};">${it.value}</div>
+         <div class="dan-tile-yoy" style="color:${yoyCol};">${yoyTxt?yoyTxt+' vs año anterior':''}</div>
+         <div class="dan-tile-chart">${chartHtml}</div>
        </div>`;}).join('')}
      </div>
-   </div>`).join('');})()}
+   </div>`;}).join('');})()}
    ${rCentroDatosLiveShell()}
    <div class="card">
      <div class="sec-fold" onclick="toggleSec('danhist')">
@@ -10133,7 +10146,7 @@ function toggleSec(id){
   const wasOpen=body?(body.style.display!=='none'):_secOpen(id);
   const open=!wasOpen;
   try{localStorage.setItem('vi_sec_'+id,open?'1':'0');}catch(e){}
-  if(body){ body.style.display=open?(body.classList.contains('today-grid')?'grid':'block'):'none'; body.style.marginTop=open?'10px':'0'; }
+  if(body){ body.style.display=open?((body.classList.contains('today-grid')||body.classList.contains('dan-grid'))?'grid':'block'):'none'; body.style.marginTop=open?'10px':'0'; }
   if(chev) chev.textContent=open?'▲ ocultar':'▼ mostrar';
   // Si la sección abierta trae el mapa de valoración, estaba oculta (display:none ⇒ ancho 0) cuando
   // se pintó, así que los carriles no se pudieron calcular entonces — se recalculan ahora que mide.
