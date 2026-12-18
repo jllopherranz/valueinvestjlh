@@ -6790,6 +6790,22 @@ function rValoracion(){
 // que comparten sector, con los múltiplos y márgenes que ya calculamos
 // (sin llamadas nuevas: usa DB tal cual está cargado).
 // ═══════════════════════════════════════════════════════════════════
+// Múltiplo AL QUE COTIZA HOY (precio en vivo ÷ última cifra anual real), para comparar contra
+// la mediana histórica y ver de un vistazo si el momento actual es caro o barato frente a su
+// propio histórico — no solo frente al resto de la cartera.
+function _curMultsFor(c){
+  const k=coKeyOf(c);
+  const p=(c===co)?price:(priceForKey(k)||c.price);
+  if(!(p>0)||!(c.shares>0)) return{per:null,evEbitda:null,evEbit:null,evFcf:null};
+  const nd=(c.netDebt&&c.netDebt[9])||0, ev=p*c.shares+nd;
+  const eps=c.eps&&c.eps[9], ebitda=c.ebitda&&c.ebitda[9], ebit=c.ebit&&c.ebit[9], fcf=c.fcf&&c.fcf[9];
+  return{
+    per:(eps>0)?p/eps:null,
+    evEbitda:(ebitda>0)?ev/ebitda:null,
+    evEbit:(ebit>0)?ev/ebit:null,
+    evFcf:(fcf>0)?ev/fcf:null,
+  };
+}
 function rComparables(){
   const key=coKeyOf(co);
   const bucket=sectorBucket(key);
@@ -6799,7 +6815,8 @@ function rComparables(){
     const per=c.med5PER||c.medPER, evEbitda=c.med5EvEbitda||c.medEvEbitda;
     const evEbit=c.med5EvEbit||c.medEvEbit, evFcf=c.med5EvFcf||c.medEvFcf;
     const ebitM=c.ebitM&&c.ebitM[9], roic=c.roic&&c.roic[9];
-    return{key:coKeyOf(c),name:c.name,ticker:c.ticker,per,evEbitda,evEbit,evFcf,ebitM,roic,isCur};
+    const cur=_curMultsFor(c);
+    return{key:coKeyOf(c),name:c.name,ticker:c.ticker,per,evEbitda,evEbit,evFcf,ebitM,roic,isCur,cur};
   };
   const curRow=toRow(co,true);
   const peerRows=peerKeys.map(k=>toRow(DB[k],false)).filter(r=>r.per!=null||r.evEbitda!=null||r.evEbit!=null||r.evFcf!=null);
@@ -6818,20 +6835,34 @@ function rComparables(){
   // si no, caemos a la referencia de sector (pervRef) — mismo listón que usa sectorRefFor() en el resto de la app.
   const perBench=medPer!=null?medPer:(sref?sref.pervRef:null);
   const valLabel=(v,med)=>{ if(v==null||med==null) return{t:'—',c:'var(--muted)'}; const d=(v-med)/med; return d>0.05?{t:'Más exigente',c:'#dc2626'}:d<-0.05?{t:'Menos exigente',c:'#16a34a'}:{t:'En línea',c:'#d97706'};};
-  const curLabel=valLabel(curRow.per,perBench);
+  // La etiqueta "Valoración" compara contra el PER actual (precio de hoy) cuando lo tenemos —
+  // así refleja el momento presente, no solo la mediana histórica de la empresa.
+  const perNow=r=>r.cur&&r.cur.per!=null?r.cur.per:r.per;
+  const curLabel=valLabel(perNow(curRow),perBench);
   const roicLabel=(()=>{const peerMedRoic=peerRows.length?_median(peerRows.map(r=>r.roic)):null; if(curRow.roic==null||peerMedRoic==null) return ''; const d=curRow.roic-peerMedRoic; return d>2?'por encima de':d<-2?'por debajo de':'en línea con';})();
   const fmtx=v=>v!=null?Math.round(v)+'x':'—';
+  // Celda compacta: múltiplo actual (precio de hoy) arriba, mediana histórica debajo — así
+  // cabe en el mismo ancho de columna en vez de añadir una columna nueva (rompería en móvil).
+  const fmtCell=(curVal,medVal)=>{
+    if(curVal==null&&medVal==null) return `<td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>`;
+    let color='var(--text)';
+    if(curVal!=null&&medVal!=null){const d=(curVal-medVal)/medVal; color=d>0.05?'#dc2626':d<-0.05?'#16a34a':'#d97706';}
+    return `<td style="text-align:center;padding:6px 5px;">
+      <div style="font-weight:700;color:${color};">${fmtx(curVal)}</div>
+      <div style="font-size:9px;color:var(--muted);font-weight:500;">med ${fmtx(medVal)}</div>
+    </td>`;
+  };
   const fmtp=v=>v!=null?v.toFixed(0)+'%':'—';
   return`<div>
   <div class="card" style="margin-bottom:10px;">
     <div class="ctitle">Comparables — ${bucket}</div>
-    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">${showSectorRef?`Primero la referencia general del sector "${bucket}" (no es una empresa, es el listón que usa el resto de la app). `:''}Luego tu cartera (PER, EV/EBITDA, EV/EBIT y EV/FCF mediana 5Y de cada empresa, o 10Y si no hay 5Y; margen EBIT y ROIC del último año).${showRivalRow?` Después tu competidor directo según la ficha de ${co.name} (dato en vivo vía Finnhub, no de tu Excel).`:''}${sectorPeerKeys.length?` Al final, hasta ${sectorPeerKeys.length} empresa${sectorPeerKeys.length===1?'':'s'} real${sectorPeerKeys.length===1?'':'es'} del sector que no están en tu cartera (dato en vivo vía Finnhub).`:''}</div>
+    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">${showSectorRef?`Primero la referencia general del sector "${bucket}" (no es una empresa, es el listón que usa el resto de la app). `:''}Luego tu cartera: en cada múltiplo, arriba el <b>actual</b> (precio de hoy) y debajo la <b>mediana</b> 5Y (o 10Y si no hay 5Y) — en rojo si cotiza más caro que su propia mediana, en verde si más barato; margen EBIT y ROIC del último año.${showRivalRow?` Después tu competidor directo según la ficha de ${co.name} (dato en vivo vía Finnhub, no de tu Excel).`:''}${sectorPeerKeys.length?` Al final, hasta ${sectorPeerKeys.length} empresa${sectorPeerKeys.length===1?'':'s'} real${sectorPeerKeys.length===1?'':'es'} del sector que no están en tu cartera (dato en vivo vía Finnhub).`:''}</div>
     ${(peerRows.length||showSectorRef)?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
       ${co.name} cotiza con una valoración <b style="color:${curLabel.c};">${curLabel.t.toLowerCase()}</b> que ${medPer!=null?`la mediana del grupo (${peerRows.length} comparable${peerRows.length===1?'':'s'})`:`la referencia del sector "${bucket}"`}${roicLabel?`, con un ROIC <b>${roicLabel}</b> la mediana del grupo`:''}.
     </div>`:''}
     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:620px;">
       <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};">
-        <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Empresa</th>
+        <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);position:sticky;left:0;z-index:2;background:${_dm()?'#1c2333':'#f7f6f3'};">Empresa</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">PER</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBITDA</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBIT</th>
@@ -6841,18 +6872,18 @@ function rComparables(){
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">ROIC</th>
       </tr></thead>
       <tbody>
-        ${(()=>{const lbl={t:'Referencia',c:'var(--muted)'};const r=curRow;return`<tr style="background:${co.color+'10'};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
-            <td style="padding:6px 8px;font-weight:800;color:${co.color};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker} · este activo</div></td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.per)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbitda)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbit)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evFcf)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:700;color:${lbl.c};">${lbl.t}</td>
+        ${(()=>{const r=curRow;return`<tr style="background:${co.color+'10'};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
+            <td style="padding:6px 8px;font-weight:800;color:${co.color};position:sticky;left:0;z-index:1;background:linear-gradient(${co.color+'10'},${co.color+'10'}),var(--surface);box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker} · este activo</div></td>
+            ${fmtCell(r.cur.per,r.per)}
+            ${fmtCell(r.cur.evEbitda,r.evEbitda)}
+            ${fmtCell(r.cur.evEbit,r.evEbit)}
+            ${fmtCell(r.cur.evFcf,r.evFcf)}
+            <td style="text-align:center;padding:6px 5px;font-weight:700;color:${curLabel.c};">${curLabel.t}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.ebitM)}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
           </tr>`;})()}
         ${showSectorRef?`<tr style="border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};background:${_dm()?'#101522':'#f5f6fb'};">
-          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Referencia sector (${bucket}) <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">sector</span><div style="font-size:9px;color:var(--muted);font-weight:500;">listón general, no una empresa</div></td>
+          <td style="padding:6px 8px;font-weight:700;color:var(--muted);position:sticky;left:0;z-index:1;background:${_dm()?'#101522':'#f5f6fb'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">Referencia sector (${bucket}) <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">sector</span><div style="font-size:9px;color:var(--muted);font-weight:500;">listón general, no una empresa</div></td>
           <td style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">${fmtx(sref.pervRef)}</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
@@ -6862,20 +6893,20 @@ function rComparables(){
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">${fmtp(sref.roicRef)}</td>
         </tr>`:''}
         ${peerRows.map(r=>{
-          const lbl=valLabel(r.per,medPer);
+          const lbl=valLabel(perNow(r),medPer);
           return`<tr style="border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
-            <td style="padding:6px 8px;font-weight:600;color:var(--text);">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker}</div></td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.per)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbitda)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbit)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evFcf)}</td>
+            <td style="padding:6px 8px;font-weight:600;color:var(--text);position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker}</div></td>
+            ${fmtCell(r.cur.per,r.per)}
+            ${fmtCell(r.cur.evEbitda,r.evEbitda)}
+            ${fmtCell(r.cur.evEbit,r.evEbit)}
+            ${fmtCell(r.cur.evFcf,r.evFcf)}
             <td style="text-align:center;padding:6px 5px;font-weight:700;color:${lbl.c};">${lbl.t}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.ebitM)}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
           </tr>`;
         }).join('')}
         ${peerRows.length?`<tr style="background:${_dm()?'#161b27':'#f9f8f6'};">
-          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Mediana de tu cartera</td>
+          <td style="padding:6px 8px;font-weight:700;color:var(--muted);position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#f9f8f6'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">Mediana de tu cartera</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medPer)}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbitda)}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbit)}</td>
@@ -6885,7 +6916,7 @@ function rComparables(){
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.roic)))}</td>
         </tr>`:''}
         ${showRivalRow?`<tr id="comp-rival-tr" style="border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};background:${_dm()?'#161b27':'#fafaf9'};">
-          <td style="padding:6px 8px;font-weight:700;color:${rival.color||'var(--text)'};">${rival.name} <span style="font-size:8px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${rival.ticker} · competidor directo (ficha)</div></td>
+          <td style="padding:6px 8px;font-weight:700;color:${rival.color||'var(--text)'};position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#fafaf9'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${rival.name} <span style="font-size:8px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${rival.ticker} · competidor directo (ficha)</div></td>
           <td id="comp-rival-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
           <td id="comp-rival-evebitda" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
@@ -6895,7 +6926,7 @@ function rComparables(){
           <td id="comp-rival-roic" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
         </tr>`:''}
         ${sectorPeerKeys.map((k,i)=>{const c=CATALOG[k]||{};return`<tr id="comp-sp-${i}-tr" data-ticker="${k}" style="${(i===0&&!showRivalRow)?`border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};`:''}background:${_dm()?'#161b27':'#fafaf9'};">
-          <td style="padding:6px 8px;font-weight:700;color:${c.color||'var(--text)'};">${c.name||k} <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${k} · empresa del sector</div></td>
+          <td style="padding:6px 8px;font-weight:700;color:${c.color||'var(--text)'};position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#fafaf9'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${c.name||k} <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${k} · empresa del sector</div></td>
           <td id="comp-sp-${i}-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
           <td id="comp-sp-${i}-ev" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
