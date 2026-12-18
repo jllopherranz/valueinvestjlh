@@ -6860,9 +6860,9 @@ function rComparables(){
     ${(peerRows.length||showSectorRef)?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
       ${co.name} cotiza con una valoración <b style="color:${curLabel.c};">${curLabel.t.toLowerCase()}</b> que ${medPer!=null?`la mediana del grupo (${peerRows.length} comparable${peerRows.length===1?'':'s'})`:`la referencia del sector "${bucket}"`}${roicLabel?`, con un ROIC <b>${roicLabel}</b> la mediana del grupo`:''}.
     </div>`:''}
-    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:620px;">
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:500px;">
       <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};">
-        <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);position:sticky;left:0;z-index:2;background:${_dm()?'#1c2333':'#f7f6f3'};">Empresa</th>
+        <th style="text-align:left;padding:6px 6px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);position:sticky;left:0;z-index:2;background:${_dm()?'#1c2333':'#f7f6f3'};width:76px;max-width:76px;">Empresa</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">PER</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBITDA</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBIT</th>
@@ -6873,7 +6873,7 @@ function rComparables(){
       </tr></thead>
       <tbody>
         ${(()=>{const r=curRow;return`<tr style="background:${co.color+'10'};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
-            <td style="padding:6px 8px;font-weight:800;color:${co.color};position:sticky;left:0;z-index:1;background:linear-gradient(${co.color+'10'},${co.color+'10'}),var(--surface);box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker} · este activo</div></td>
+            <td style="padding:6px 6px;font-weight:800;color:${co.color};position:sticky;left:0;z-index:1;width:76px;max-width:76px;background:linear-gradient(${co.color+'10'},${co.color+'10'}),var(--surface);box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.name}</div><div style="font-size:9px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.ticker} · este activo</div></td>
             ${fmtCell(r.cur.per,r.per)}
             ${fmtCell(r.cur.evEbitda,r.evEbitda)}
             ${fmtCell(r.cur.evEbit,r.evEbit)}
@@ -6883,7 +6883,7 @@ function rComparables(){
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
           </tr>`;})()}
         ${showSectorRef?`<tr style="border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};background:${_dm()?'#101522':'#f5f6fb'};">
-          <td style="padding:6px 8px;font-weight:700;color:var(--muted);position:sticky;left:0;z-index:1;background:${_dm()?'#101522':'#f5f6fb'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">Referencia sector (${bucket}) <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">sector</span><div style="font-size:9px;color:var(--muted);font-weight:500;">listón general, no una empresa</div></td>
+          <td style="padding:6px 6px;font-weight:700;color:var(--muted);position:sticky;left:0;z-index:1;width:76px;max-width:76px;background:${_dm()?'#101522':'#f5f6fb'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Referencia sector (${bucket})">Ref. sector</div><div style="font-size:9px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">listón general</div></td>
           <td style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">${fmtx(sref.pervRef)}</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
@@ -6895,7 +6895,7 @@ function rComparables(){
         ${peerRows.map(r=>{
           const lbl=valLabel(perNow(r),medPer);
           return`<tr style="border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
-            <td style="padding:6px 8px;font-weight:600;color:var(--text);position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker}</div></td>
+            <td style="padding:6px 6px;font-weight:600;color:var(--text);position:sticky;left:0;z-index:1;width:76px;max-width:76px;background:var(--surface);box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.name}</div><div style="font-size:9px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.ticker}</div></td>
             ${fmtCell(r.cur.per,r.per)}
             ${fmtCell(r.cur.evEbitda,r.evEbitda)}
             ${fmtCell(r.cur.evEbit,r.evEbit)}
@@ -6906,7 +6906,7 @@ function rComparables(){
           </tr>`;
         }).join('')}
         ${peerRows.length?`<tr style="background:${_dm()?'#161b27':'#f9f8f6'};">
-          <td style="padding:6px 8px;font-weight:700;color:var(--muted);position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#f9f8f6'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">Mediana de tu cartera</td>
+          <td style="padding:6px 6px;font-weight:700;color:var(--muted);position:sticky;left:0;z-index:1;width:76px;max-width:76px;background:${_dm()?'#161b27':'#f9f8f6'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Mediana de tu cartera">Mediana cartera</div></td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medPer)}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbitda)}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbit)}</td>
@@ -6916,7 +6916,7 @@ function rComparables(){
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.roic)))}</td>
         </tr>`:''}
         ${showRivalRow?`<tr id="comp-rival-tr" style="border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};background:${_dm()?'#161b27':'#fafaf9'};">
-          <td style="padding:6px 8px;font-weight:700;color:${rival.color||'var(--text)'};position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#fafaf9'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${rival.name} <span style="font-size:8px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${rival.ticker} · competidor directo (ficha)</div></td>
+          <td style="padding:6px 6px;font-weight:700;color:${rival.color||'var(--text)'};position:sticky;left:0;z-index:1;width:76px;max-width:76px;background:${_dm()?'#161b27':'#fafaf9'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${rival.name}">${rival.name}</div><div style="font-size:9px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${rival.ticker} · rival</div></td>
           <td id="comp-rival-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
           <td id="comp-rival-evebitda" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
@@ -6926,7 +6926,7 @@ function rComparables(){
           <td id="comp-rival-roic" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
         </tr>`:''}
         ${sectorPeerKeys.map((k,i)=>{const c=CATALOG[k]||{};return`<tr id="comp-sp-${i}-tr" data-ticker="${k}" style="${(i===0&&!showRivalRow)?`border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};`:''}background:${_dm()?'#161b27':'#fafaf9'};">
-          <td style="padding:6px 8px;font-weight:700;color:${c.color||'var(--text)'};position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#fafaf9'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${c.name||k} <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${k} · empresa del sector</div></td>
+          <td style="padding:6px 6px;font-weight:700;color:${c.color||'var(--text)'};position:sticky;left:0;z-index:1;width:76px;max-width:76px;background:${_dm()?'#161b27':'#fafaf9'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${c.name||k}">${c.name||k}</div><div style="font-size:9px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${k} · sector</div></td>
           <td id="comp-sp-${i}-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
           <td id="comp-sp-${i}-ev" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
