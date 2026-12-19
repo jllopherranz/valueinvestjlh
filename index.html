@@ -6317,11 +6317,15 @@ function rTecnico(){
 function rGraficos(){
   const H='position:relative;height:220px;'; // mismo tamaño para todos
   const hasProj=co.pS&&co.pF&&co.pEPS;
+  const hasCapAlloc=((co.capex||[]).filter(v=>v!=null).length>=3)||((co.dividends||[]).filter(v=>v!=null).length>=3);
   return`
   <div class="card"><div class="ctitle">Ventas, FCF y EPS</div><div style="${H}"><canvas id="c-hist"></canvas></div><div class="chart-note">Ventas/FCF en ${curSymG()}M (izq) · EPS en ${curSymG()} (der)${hasProj?' · "e" = proyección':''}</div></div>
   <div class="card"><div class="ctitle">Márgenes (EBITDA, EBIT, FCF)</div><div style="${H}"><canvas id="c-mg"></canvas></div>${hasProj?'<div class="chart-note" title="Margen EBIT proyectado = EBITDA de tu hoja × ratio EBIT/EBITDA actual">"e" = proyección (EBIT estimado ⓘ)</div>':''}</div>
   <div class="card"><div class="ctitle">ROIC vs WACC (${co.wacc}%) — Creación de valor</div><div style="${H}"><canvas id="c-roic"></canvas></div><div class="chart-note">Verde = ROIC > WACC (crea valor) · Rojo = destruye valor</div></div>
-  <div class="card"><div class="ctitle">💹 Múltiplos históricos — EV/FCF y PER</div><div style="${H}"><canvas id="c-mult"></canvas></div><div class="chart-note">Línea punteada = mediana histórica</div></div>`;
+  <div class="card"><div class="ctitle">💹 Múltiplos históricos — EV/FCF y PER</div><div style="${H}"><canvas id="c-mult"></canvas></div><div class="chart-note">Línea punteada = mediana histórica</div></div>
+  <div class="card"><div class="ctitle">FCF vs ROIC</div><div style="${H}"><canvas id="c-fvr"></canvas></div><div class="chart-note">FCF en ${curSymG()}M (barras, eje izq) · ROIC % vs WACC (línea, eje der)${hasProj?' · "e" = proyección FCF':''}</div></div>
+  <div class="card"><div class="ctitle">Costes % sobre ventas</div><div style="${H}"><canvas id="c-costes"></canvas></div><div class="chart-note">Reparto de cada ${curSymG()}1 de ventas entre costes operativos, amortización (D&A) y margen EBIT</div></div>
+  <div class="card"><div class="ctitle">Asignación de capital (FCF)</div><div style="${H}">${hasCapAlloc?'<canvas id="c-capalloc"></canvas>':'<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:11.5px;text-align:center;padding:0 14px;">Añade las filas opcionales <b>CapEx</b> y/o <b>Dividendos</b> en la hoja "2.FCF" de tu Excel para ver aquí a qué dedica la empresa su FCF.</div>'}</div>${hasCapAlloc?`<div class="chart-note">${curSymG()}M por año · "Resto" = recompras + variación de caja (no desglosado en tu hoja)</div>`:''}</div>`;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -7491,6 +7495,54 @@ function buildCharts(tab){
     }
     const c4=document.getElementById('c-mult');
     if(c4) charts.mult=new Chart(c4,{type:'line',data:{labels:co.years,datasets:[{label:'EV/FCF',data:co.hEvF,borderColor:'#b45309',tension:.35,pointRadius:3,borderWidth:2.5,spanGaps:false},{label:'PER',data:co.hPER,borderColor:'#7c3aed',tension:.35,pointRadius:3,borderWidth:2,borderDash:[5,3],spanGaps:false},{label:`Med. EV/FCF ${Math.round(co.medEvFcf)}x`,data:Array(co.years.length).fill(co.medEvFcf),borderColor:'#b45309',borderWidth:1,borderDash:[3,3],pointRadius:0},{label:`Med. PER ${Math.round(co.medPER)}x`,data:Array(co.years.length).fill(co.medPER),borderColor:'#7c3aed',borderWidth:1,borderDash:[3,3],pointRadius:0}]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:11},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>Math.round(v)+'x'}}}}});
+    // FCF vs ROIC — mismo patrón dual-eje que c-hist (barras FCF izq, línea ROIC % der + WACC de referencia)
+    const c5=document.getElementById('c-fvr');
+    if(c5){
+      const hasProjF=co.pF&&co.pF.length>0;
+      const histNF=co.years.length;
+      const fLabels=[...co.years.map(String),...(hasProjF?co.pY.map(y=>y+'e'):[])];
+      const fFcf=[...co.fcf,...(hasProjF?co.pF:[])];
+      const fRoic=[...co.roic,...Array(hasProjF?co.pY.length:0).fill(null)]; // no hay ROIC proyectado en los datos
+      const barShadeF=(base,n)=>Array.from({length:n},(_,i)=>i<histNF?base:base+'80');
+      charts.fvr=new Chart(c5,{data:{labels:fLabels,datasets:[
+        {type:'bar',label:'FCF ('+cs+'M)',data:fFcf,backgroundColor:barShadeF('#16a34a',fFcf.length),borderRadius:4,yAxisID:'y',order:2},
+        {type:'line',label:'ROIC %',data:fRoic,borderColor:'#1e3a5f',backgroundColor:'#1e3a5f',tension:.35,pointRadius:3,borderWidth:2.5,yAxisID:'y1',order:1,spanGaps:false},
+        {type:'line',label:`WACC ${co.wacc}%`,data:Array(fLabels.length).fill(co.wacc),borderColor:'#dc2626',borderWidth:1.5,borderDash:[5,3],pointRadius:0,yAxisID:'y1',order:1}
+      ]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:11},boxWidth:10,padding:12}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{position:'left',grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v>=1000||v<=-1000?cs+(v/1000).toFixed(0)+'K':cs+v}},y1:{position:'right',grid:{display:false},ticks:{color:tc,font:{size:10},callback:v=>v+'%'}}}}});
+    }
+    // Costes % sobre ventas — desglosa 100% de ventas en costes operativos (antes D&A), D&A y margen EBIT
+    // (siempre disponible: solo usa ebitdaM/ebitM). Si la hoja trae Gross Profit, se añade el COGS real.
+    const c6=document.getElementById('c-costes');
+    if(c6){
+      const opEx=co.ebitdaM.map(v=>v!=null?+(100-v).toFixed(1):null);
+      const da=co.ebitdaM.map((v,i)=>(v!=null&&co.ebitM[i]!=null)?+(v-co.ebitM[i]).toFixed(1):null);
+      const datasetsC=[
+        {label:'Costes operativos (antes D&A)',data:opEx,backgroundColor:'#dc262680',borderColor:'#dc2626',borderWidth:1.5,stack:'s'},
+        {label:'D&A',data:da,backgroundColor:'#d9770680',borderColor:'#d97706',borderWidth:1.5,stack:'s'},
+        {label:'Margen EBIT',data:co.ebitM,backgroundColor:'#16a34a80',borderColor:'#16a34a',borderWidth:1.5,stack:'s'}
+      ];
+      const hasGP=(co.grossProfit||[]).filter(v=>v!=null).length>=3;
+      if(hasGP) datasetsC.push({type:'line',label:'Coste de ventas (COGS) %',data:co.sales.map((s,i)=>(s>0&&co.grossProfit[i]!=null)?+(100-co.grossProfit[i]/s*100).toFixed(1):null),borderColor:'#7c3aed',backgroundColor:'#7c3aed',borderWidth:2,pointRadius:2,tension:.3,order:0});
+      charts.costes=new Chart(c6,{type:'bar',data:{labels:co.years,datasets:datasetsC},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10}}},scales:{x:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v+'%'},suggestedMax:100,min:0}}}});
+    }
+    // Asignación de capital (FCF) — solo si la hoja trae CapEx y/o Dividendos (filas opcionales de "2.FCF");
+    // nunca se inventa el dato (regla de oro 1). La reducción de deuda neta sí es siempre calculable (netDebt).
+    const c7=document.getElementById('c-capalloc');
+    if(c7){
+      const capexArr=co.capex||[],divArr=co.dividends||[],ndArr=co.netDebt||[],nCA=co.years.length;
+      const debtUse=Array.from({length:nCA},(_,i)=>(i>0&&ndArr[i]!=null&&ndArr[i-1]!=null)?+(ndArr[i-1]-ndArr[i]).toFixed(0):null); // +: pagó deuda (usa FCF) · −: se endeudó más (fuente de caja)
+      const restUse=Array.from({length:nCA},(_,i)=>{
+        const f=co.fcf[i]; if(f==null) return null;
+        const used=[capexArr[i],divArr[i],debtUse[i]].filter(v=>v!=null).reduce((a,b)=>a+b,0);
+        return +(f-used).toFixed(0);
+      });
+      charts.capalloc=new Chart(c7,{type:'bar',data:{labels:co.years,datasets:[
+        {label:'CapEx',data:capexArr,backgroundColor:'#d9770680',borderColor:'#d97706',borderWidth:1.5,stack:'s'},
+        {label:'Dividendos',data:divArr,backgroundColor:'#2563eb80',borderColor:'#2563eb',borderWidth:1.5,stack:'s'},
+        {label:'Reducción deuda neta',data:debtUse,backgroundColor:'#dc262680',borderColor:'#dc2626',borderWidth:1.5,stack:'s'},
+        {label:'Resto (recompras/caja)',data:restUse,backgroundColor:'#9a958e80',borderColor:'#9a958e',borderWidth:1.5,stack:'s'}
+      ]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10}}},scales:{x:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v>=1000||v<=-1000?cs+(v/1000).toFixed(0)+'K':cs+v}}}}});
+    }
   }
   if(tab==='tecnico'){
     setTimeout(()=>renderTechnicals(),80);   // análisis técnico, rentabilidad/riesgo y estacionalidad
