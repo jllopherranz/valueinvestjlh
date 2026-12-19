@@ -11156,37 +11156,59 @@ async function _fetchYahooHistOnce(ticker,range){
     {u:'https://api.allorigins.win/raw?url='+encodeURIComponent(url), unwrap:r=>r},
     {u:'https://corsproxy.io/?url='+encodeURIComponent(url), unwrap:r=>r}, // de pago desde 2026; se deja por si vuelve a ser gratis
   ];
-  const results=await Promise.allSettled(attempts.map(async a=>{
-    const r=await fetch(a.u,{signal:AbortSignal.timeout(12000)});
-    if(!r.ok) throw new Error('http '+r.status);
-    const parsed=parse(a.unwrap(await r.json()));
-    if(!parsed) throw new Error('sin datos');
-    return parsed;
-  }));
-  for(const res of results){ if(res.status==='fulfilled') return res.value; }
-  return null;
+  // Promise.any() en vez de allSettled(): se devuelve en cuanto el PRIMERO de los 6 responde bien,
+  // sin esperar a que los demás acaben (allSettled esperaba a los 6 antes de mirar cuál sirvió —
+  // si el proxy rápido de ese día tardaba 1s pero otro de los 6 colgaba hasta agotar los 12s del
+  // timeout, la función entera se quedaba esos 12s muertos pese a tener ya una respuesta válida:
+  // el motivo real de que el Técnico tardase tanto en cargar). Solo si los 6 fallan (AggregateError)
+  // se cae al fallback de rango más ligero de abajo.
+  // Timeout bajado de 12s a 7s: los proxies que funcionan responden en 1-3s (ver logs), así que un
+  // timeout de 12s solo alargaba la espera cuando TODOS fallan para este rango (p.ej. 10y, payload
+  // grande) antes de caer al fallback de rango más ligero de abajo — con Promise.any ya no afecta
+  // al caso en que alguno responde bien, solo al peor caso.
+  try{
+    return await Promise.any(attempts.map(async a=>{
+      const r=await fetch(a.u,{signal:AbortSignal.timeout(7000)});
+      if(!r.ok) throw new Error('http '+r.status);
+      const parsed=parse(a.unwrap(await r.json()));
+      if(!parsed) throw new Error('sin datos');
+      return parsed;
+    }));
+  }catch(e){ return null; }
 }
 // Si el rango grande pedido (p.ej. 10y para el Técnico) falla entero — payload más pesado, más
 // probable que los proxies gratuitos se caigan o tarden de más —, se reintenta con un rango más
 // ligero antes de rendirse: peor que 10 años de histórico, pero mucho mejor que nada.
 const _RANGE_FALLBACK={'max':'10y','10y':'1y','5y':'1y','2y':'1y'};
 async function fetchDailyHistory(ticker,range){
+  // Caché (misma de Mercado, ver _mercatCacheGet/_mercatCacheSet): sin esto, cada visita a la
+  // pestaña Técnico (o cambio de empresa y vuelta) repetía la cascada entera de proxies CORS
+  // gratuitos aunque los datos de ese día ya se hubieran descargado — el otro motivo (junto al
+  // Promise.allSettled de _fetchYahooHistOnce) de que el Técnico fuera lento/pareciera colgado.
+  const cacheKey='h_'+ticker+'_'+(range||'1y');
+  const cached=_mercatCacheGet(cacheKey,_MERCAT_TTL_HIST);
+  if(cached) return cached;
+  let out=null;
   // Si el usuario tiene puesta su key de Twelve Data (ver Mercado), se prueba primero: llamada
   // directa sin proxy CORS, mucho más fiable que la cascada de proxies gratuitos de más abajo.
   // Si falla (símbolo no soportado, sin key, etc.) se sigue con Yahoo normalmente, sin romper nada.
   if(getTDKey()){
     try{
       const h=await _tdFetchHist(ticker,_tdOutputsizeForRange(range));
-      if(h&&h.closes&&h.closes.length>=30) return h;
+      if(h&&h.closes&&h.closes.length>=30) out=h;
     }catch(e){}
   }
-  let r=range||'1y';
-  while(true){
-    const h=await _fetchYahooHistOnce(ticker,r);
-    if(h) return h;
-    if(!_RANGE_FALLBACK[r]) return null;
-    r=_RANGE_FALLBACK[r];
+  if(!out){
+    let r=range||'1y';
+    while(true){
+      const h=await _fetchYahooHistOnce(ticker,r);
+      if(h){ out=h; break; }
+      if(!_RANGE_FALLBACK[r]) break;
+      r=_RANGE_FALLBACK[r];
+    }
   }
+  if(out) _mercatCacheSet(cacheKey,out);
+  return out;
 }
 function _sma(a,n){if(!a||a.length<n)return null;let s=0;for(let i=a.length-n;i<a.length;i++)s+=a[i];return s/n;}
 function _rsi(a,n){n=n||14;if(!a||a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];if(d>=0)g+=d;else l-=d;}const rs=l===0?100:g/l;return 100-100/(1+rs);}
