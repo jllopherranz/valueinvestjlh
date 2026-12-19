@@ -5236,13 +5236,13 @@ function rSidebarEmpresa(){
     <div class="sidebar-section" style="padding:10px 14px;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
         <div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;padding:8px 10px;text-align:center;">
-          <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">Último: ${f.lastQ.label}</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">Último: ${f.lastQ.label}</div>
           <div style="font-size:11px;font-weight:700;color:${_dm()?'#e2e8f0':'#1a1814'};">${f.lastQ.salesVal}</div>
           <div style="font-size:10px;font-weight:700;color:${f.lastQ.salesYoY>=0?'#16a34a':'#dc2626'};">${f.lastQ.salesYoY>=0?'+':''}${f.lastQ.salesYoY}% ventas</div>
           <div style="font-size:10px;font-weight:700;color:${f.lastQ.epsYoY>=0?'#16a34a':'#dc2626'};">${f.lastQ.epsYoY>=0?'+':''}${f.lastQ.epsYoY}% EPS</div>
         </div>
         <div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;padding:8px 10px;text-align:center;">
-          <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">Próx: ${f.nextQ.label}</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">Próx: ${f.nextQ.label}</div>
           <div style="font-size:10px;color:var(--sub);line-height:1.4;">${f.nextQ.salesEst} ventas</div>
           <div style="font-size:10px;color:var(--sub);">EPS ${f.nextQ.epsEst}</div>
           <div style="font-size:9px;color:var(--muted);margin-top:2px;">${co.earningsLabel}</div>
@@ -5567,12 +5567,12 @@ function rMiPosicion(vd,fv5){
     <!-- Bloque principal: P&L grande -->
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
       <div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:10px;padding:10px 12px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Precio compra · Acciones</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Precio compra · Acciones</div>
         <div style="font-size:14px;font-weight:700;color:${_dm()?'#e2e8f0':'#1a1814'};">${mny(posSym+N(pos.buyPrice,2)+' × '+N(pos.shares))}</div>
         <div style="font-size:10px;color:var(--muted);margin-top:2px;">Coste total: ${mny(posSym+N(Math.round(cost)))}</div>
       </div>
       <div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:10px;padding:10px 12px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Valor hoy · Precio ${posSym}${N(posPrice,2)}</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Valor hoy · Precio ${posSym}${N(posPrice,2)}</div>
         <div style="font-size:14px;font-weight:700;color:${_dm()?'#e2e8f0':'#1a1814'};">${mny(posSym+N(Math.round(valNow)))}</div>
         <div style="font-size:10px;color:var(--muted);margin-top:2px;">${pos.buyDate?'Comprado: '+pos.buyDate:'Sin fecha'}</div>
       </div>
@@ -5587,13 +5587,13 @@ function rMiPosicion(vd,fv5){
     <div style="display:grid;grid-template-columns:${spComp!==null?'1fr 1fr 1fr':'1fr 1fr'};gap:8px;">
       ${spComp!==null?`
       <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">vs S&amp;P 500 desde tu compra</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">vs S&amp;P 500 desde tu compra</div>
         <div style="font-size:15px;font-weight:600;color:${spComp>=0?'#16a34a':'#dc2626'};">${spComp>=0?'+':''}${spComp.toFixed(1)}pp</div>
         <div style="font-size:9px;color:var(--muted);">Tú: ${pnlPct>=0?'+':''}${pnlPct.toFixed(1)}% · S&amp;P: ${pos.spReturn>=0?'+':''}${(+pos.spReturn).toFixed(1)}%</div>
       </div>`:''}
       ${fv5Comparable?`
       <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Target 5Y desde tu coste</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Target 5Y desde tu coste</div>
         <div style="font-size:15px;font-weight:600;color:${upside5Y>=0?'#16a34a':'#dc2626'};">${upside5Y>=0?'+':''}${upside5Y.toFixed(0)}%</div>
         <div style="font-size:9px;color:var(--muted);">vs ${upside5YFromNow>=0?'+':''}${upside5YFromNow.toFixed(0)}% desde precio actual</div>
       </div>`:''}
@@ -5995,7 +5995,7 @@ function rResumen(){
       return `<div class="card" style="margin-bottom:10px;">
         <div class="ctitle">Datos de tu hoja (plantilla financiera)</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;">
-          ${tiles.map(t=>`<div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;padding:7px 3px;text-align:center;"><div style="font-size:8px;color:var(--muted);text-transform:uppercase;">${t.lbl}</div><div style="font-size:14px;font-weight:600;color:var(--text);margin-top:2px;">${t.fmt(t.v)}</div></div>`).join('')}
+          ${tiles.map(t=>`<div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;padding:7px 3px;text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;">${t.lbl}</div><div style="font-size:14px;font-weight:600;color:var(--text);margin-top:2px;">${t.fmt(t.v)}</div></div>`).join('')}
         </div>
       </div>`;
     })():''}
@@ -6012,12 +6012,12 @@ function rResumen(){
       </div>
       ${fichaData.lastQ?`<div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;">
         <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;min-width:118px;">
-          <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Último: ${fichaData.lastQ.label}</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Último: ${fichaData.lastQ.label}</div>
           <div class="num" style="font-size:12px;font-weight:700;color:var(--text);">${fichaData.lastQ.salesVal}</div>
           <div class="num" style="font-size:10px;font-weight:700;color:${fichaData.lastQ.salesYoY>=0?'var(--green)':'var(--red)'};margin-top:1px;">${fichaData.lastQ.salesYoY>=0?'+':''}${fichaData.lastQ.salesYoY}% v · ${fichaData.lastQ.epsYoY>=0?'+':''}${fichaData.lastQ.epsYoY}% EPS</div>
         </div>
         ${fichaData.nextQ?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;min-width:118px;">
-          <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Próx: ${fichaData.nextQ.label}</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Próx: ${fichaData.nextQ.label}</div>
           <div class="num" style="font-size:11px;font-weight:700;color:var(--sub);">${fichaData.nextQ.salesEst}</div>
           <div class="num" style="font-size:10px;color:var(--muted);">EPS est. ${fichaData.nextQ.epsEst}</div>
         </div>`:''}
@@ -6363,7 +6363,7 @@ async function renderCentroDatosLive(){
   const roa=pick('roaTTM','roaRfy','roaAnnual');
   const de=pick('totalDebt/totalEquityQuarterly','totalDebt/totalEquityAnnual','longTermDebt/equityQuarterly');
   const ic=pick('netInterestCoverageTTM','netInterestCoverageAnnual');
-  const tile=(lbl,val,suf,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${val!=null?(col||'var(--text)'):'var(--muted)'};">${val!=null?val.toFixed(1)+suf:'—'}</div></div>`;
+  const tile=(lbl,val,suf,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${val!=null?(col||'var(--text)'):'var(--muted)'};">${val!=null?val.toFixed(1)+suf:'—'}</div></div>`;
   box2.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;">
     ${tile('Margen bruto',gm,'%')}
     ${tile('Margen neto',nm,'%')}
@@ -6610,7 +6610,7 @@ function rValoracion(){
         ${(()=>{const _ev=price*isM[0].sh+isM[0].nd;return[{id:'mt-per',lbl:'PER',raw:price/Math.max(isM[0].eps,.01),m:co.medPER,c:'#7c3aed',tip:'per'},{id:'mt-evfcf',lbl:'EV/FCF',raw:_ev/Math.max(isM[0].fcf,1),m:co.medEvFcf,c:'#b45309',tip:'evfcf'},{id:'mt-eveb',lbl:'EV/EBITDA',raw:_ev/Math.max(isM[0].eb,1),m:co.medEvEbitda,c:'#2563eb'},{id:'mt-evei',lbl:'EV/EBIT',raw:_ev/Math.max(isM[0].ebit,1),m:me,c:'#16a34a'}];})().map(t=>{const v=Math.round(t.raw),med=Math.round(t.m),ok=t.raw<=t.m,pct=((t.raw-t.m)/t.m*100);return`<div id="${t.id}" ${t.tip?`data-tip="${t.tip}" `:''}style="background:${ok?'#f0fdf4':'#fef2f2'};border:1px solid ${ok?'#bbf7d0':'#fecaca'};border-radius:9px;padding:8px;text-align:center;${t.tip?'cursor:pointer;':''}"><div style="font-size:8px;color:${t.c};font-weight:700;text-transform:uppercase;margin-bottom:3px;">${t.lbl} <span style="opacity:.55;">${_fwdYr}e</span>${t.tip?' <span style="opacity:.6;">ⓘ</span>':''}</div><div class="mt-val" style="font-size:16px;font-weight:600;color:${t.c};">${v}x</div><div class="mt-pct" style="font-size:9px;font-weight:700;color:${ok?'#16a34a':'#dc2626'};">${pct>=0?'+':''}${pct.toFixed(0)}% vs med</div></div>`;}).join('')}
       </div>
       <div id="val-verd-box" style="background:${vc}12;border:1.5px solid ${vc}40;border-radius:10px;padding:10px 14px;text-align:center;min-width:90px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Veredicto</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Veredicto</div>
         <div class="val-verd-txt" style="font-size:14px;font-weight:600;color:${vc};">${vd.verdict}</div>
         <div class="val-verd-sub" style="font-size:9px;color:${vc};font-weight:600;">${vd.totalScore}/100</div>
       </div>
@@ -11243,7 +11243,7 @@ async function renderTechnicals(){
   const cross=(t.sma50!=null&&t.sma200!=null)?(t.sma50>=t.sma200?['Golden cross','#16a34a','media de 50 sesiones por encima de la de 200 → impulso alcista']:['Death cross','#dc2626','media de 50 sesiones por debajo de la de 200 → impulso bajista']):null;
   const rsiTxt=t.rsi==null?'—':t.rsi>=70?'sobrecompra':t.rsi<=30?'sobreventa':'neutral';
   const rsiCol=t.rsi==null?'var(--muted)':t.rsi>=70?'#dc2626':t.rsi<=30?'#16a34a':'#d97706';
-  const tile=(lbl,val,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 8px;text-align:center;"><div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${col||'var(--text)'};">${val}</div></div>`;
+  const tile=(lbl,val,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 8px;text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${col||'var(--text)'};">${val}</div></div>`;
   box.innerHTML=`
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin-bottom:10px;">
       ${tile('Máx. 52s',cs+N(Math.round(t.hi52)),'#dc2626')}
@@ -11339,7 +11339,7 @@ function renderReturnStats(closes,times){
   if(!s){ box.innerHTML='<span style="color:var(--muted);">Histórico insuficiente para estas estadísticas.</span>'; return; }
   const pf=v=>v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%';
   const pc=v=>v==null?'var(--muted)':v>=0?'#16a34a':'#dc2626';
-  const tile=(lbl,val,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 8px;text-align:center;"><div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${col||'var(--text)'};">${val}</div></div>`;
+  const tile=(lbl,val,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 8px;text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${col||'var(--text)'};">${val}</div></div>`;
   box.innerHTML=`
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin-bottom:8px;">
       ${tile('Rent. 1 año',pf(s.ret1),pc(s.ret1))}
@@ -11395,17 +11395,17 @@ function renderSeasonality(closes,times){
       ${best?`Mes históricamente más fuerte: <b style="color:#16a34a;">${_MESES[best.m]} (${best.avg>=0?'+':''}${best.avg.toFixed(1)}%)</b>`:''}
       ${worst?` · Mes históricamente más débil: <b style="color:#dc2626;">${_MESES[worst.m]} (${worst.avg>=0?'+':''}${worst.avg.toFixed(1)}%)</b>`:''}
        — retorno medio mensual sobre ${s.table.length} años de histórico.</div>
-    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:9.5px;min-width:520px;">
-      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:4px 6px;color:var(--muted);border-bottom:2px solid var(--border);">Año</th>${_MESES.map(m=>`<th style="text-align:center;padding:4px 3px;color:var(--muted);border-bottom:2px solid var(--border);">${m}</th>`).join('')}</tr></thead>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:620px;">
+      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:5px 7px;color:var(--muted);border-bottom:2px solid var(--border);">Año</th>${_MESES.map(m=>`<th style="text-align:center;padding:5px 4px;color:var(--muted);border-bottom:2px solid var(--border);">${m}</th>`).join('')}</tr></thead>
       <tbody>
-        <tr style="background:${_dm()?'#161b27':'#fafaf9'};"><td style="padding:4px 6px;font-weight:700;color:var(--muted);">Aciertos</td>${s.monthStats.map(m=>`<td style="text-align:center;padding:4px 3px;color:var(--muted);">${m.n?m.pos+'/'+m.n:'—'}</td>`).join('')}</tr>
-        ${s.table.map(row=>`<tr style="border-top:1px solid var(--border);"><td style="padding:4px 6px;font-weight:700;color:var(--text);">${row.year}</td>${row.months.map(v=>`<td style="text-align:center;padding:4px 3px;font-weight:600;color:${v==null?'var(--muted)':v>=0?'#16a34a':'#dc2626'};">${v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%'}</td>`).join('')}</tr>`).join('')}
+        <tr style="background:${_dm()?'#161b27':'#fafaf9'};"><td style="padding:5px 7px;font-weight:700;color:var(--muted);">Aciertos</td>${s.monthStats.map(m=>`<td style="text-align:center;padding:5px 4px;color:var(--muted);">${m.n?m.pos+'/'+m.n:'—'}</td>`).join('')}</tr>
+        ${s.table.map(row=>`<tr style="border-top:1px solid var(--border);"><td style="padding:5px 7px;font-weight:700;color:var(--text);">${row.year}</td>${row.months.map(v=>`<td style="text-align:center;padding:5px 4px;font-weight:600;color:${v==null?'var(--muted)':v>=0?'#16a34a':'#dc2626'};">${v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%'}</td>`).join('')}</tr>`).join('')}
       </tbody>
     </table></div>`;
   const cv=document.getElementById('c-season'); if(!cv) return;
   const gc='rgba(0,0,0,0.06)',tc='#9a958e';
   charts.season=new Chart(cv,{type:'bar',data:{labels:_MESES,datasets:[{data:s.monthStats.map(m=>m.avg!=null?+m.avg.toFixed(1):0),backgroundColor:s.monthStats.map(m=>m.avg>=0?'#16a34a':'#dc2626'),borderRadius:4}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:9}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:9},callback:v=>v+'%'}}}}});
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v+'%'}}}}});
 }
 
 // Descarga precio/%diario/%semanal de una empresa y actualiza su fila. Devuelve si el %diario o
