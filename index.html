@@ -2825,8 +2825,11 @@ function _lastKnownPrice(key){
 //   · Constellation Software publica en DÓLARES (ventas ~$11,6B) aunque cotice en Toronto en CAD
 //     → CNSWF, su línea estadounidense en USD. Con CSU.TO el precio saldría un ~35% desviado
 //     respecto a unos objetivos calculados en dólares.
+//   · TSMC publica sus cuentas en NT$ (dólares taiwaneses) → 2330.TW, bolsa de Taiwán, TWD.
+//     El ADR en EE. UU. (NYSE:TSM) cotiza en dólares y representa 5 acciones locales: usarlo
+//     como referencia desviaría el precio frente a un valor intrínseco calculado en NT$.
 // Se puede cambiar por empresa desde la cartera (pulsando su divisa) → 'vi_yf_<KEY>'.
-const YF_TICKER={CSU:'CNSWF',ASML:'ASML.AS',AMZN:'AMZN',MSFT:'MSFT',AAPL:'AAPL',GOOGL:'GOOGL',META:'META',NVDA:'NVDA',WDC:'WDC'};
+const YF_TICKER={CSU:'CNSWF',ASML:'ASML.AS',AMZN:'AMZN',MSFT:'MSFT',AAPL:'AAPL',GOOGL:'GOOGL',META:'META',NVDA:'NVDA',WDC:'WDC',TSM:'2330.TW'};
 
 // ══════════════════════════════════════════════════════════════════
 // PERFIL PÚBLICO DE LA EMPRESA (Finnhub) — logo, web, sector, bolsa, país
