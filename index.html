@@ -7808,7 +7808,14 @@ function promptTDKey(){
   if(k!=null){ localStorage.setItem('td_api_key',k.trim()); alert(k.trim()?'✅ Key de Twelve Data guardada.':'Key de Twelve Data borrada.'); }
 }
 let _tdQueue=Promise.resolve(), _tdLast=0;
-function _tdThrottled(fn){
+function _tdThrottled(fn,opts){
+  // priority:true salta la cola de rellenos en segundo plano (p.ej. %semanal de toda la cartera)
+  // y solo respeta el hueco mínimo desde la última llamada — para que una pestaña que el usuario
+  // está esperando en pantalla (Técnico) no se quede detrás de 9 empresas de la cartera.
+  if(opts&&opts.priority){
+    const wait=Math.max(0,7600-(Date.now()-_tdLast));
+    return (wait>0?new Promise(r=>setTimeout(r,wait)):Promise.resolve()).then(()=>{ _tdLast=Date.now(); return fn(); });
+  }
   const run=_tdQueue.then(async()=>{
     const wait=Math.max(0,7600-(Date.now()-_tdLast));
     if(wait>0) await new Promise(r=>setTimeout(r,wait));
@@ -7818,7 +7825,7 @@ function _tdThrottled(fn){
   _tdQueue=run.catch(()=>{});
   return run;
 }
-async function _tdFetchHist(ticker,outputsize){
+async function _tdFetchHist(ticker,outputsize,opts){
   const key=getTDKey(); if(!key) return null;
   return _tdThrottled(async()=>{
     try{
@@ -7833,7 +7840,7 @@ async function _tdFetchHist(ticker,outputsize){
       const closes=vals.map(v=>+v.close), times=vals.map(v=>Math.floor(new Date(v.datetime).getTime()/1000)), volumes=vals.map(v=>+v.volume||0);
       return closes.length?{closes,times,volumes}:null;
     }catch(e){ return null; }
-  });
+  },opts);
 }
 // Los 3 índices (^GSPC/^NDX/^DJI) no los cubre el plan gratis de Twelve Data, así que dependen de
 // Yahoo+proxy — el único punto de Mercado que puede seguir fallando tras los fixes anteriores.
@@ -7849,8 +7856,10 @@ async function _mercatFetchHist(ticker,range){
   const outputsize=range==='6mo'?130:range==='2y'?520:260;
   const isIdx=ticker.startsWith('^'); // los índices no los cubre el plan gratis de Twelve Data, solo su ETF de respaldo
   const etfTicker=_MERCAT_IDX_ETF[ticker];
-  const tryEtf=async()=>{ if(!etfTicker) return null; const etf=await _tdFetchHist(etfTicker,outputsize); return etf?{...etf,viaEtf:true,etfTicker}:null; };
-  let fresh=isIdx?null:await _tdFetchHist(ticker,outputsize);
+  // priority:true: Mercado es una vista que el usuario tiene abierta en pantalla, igual que Técnico
+  // — no debe quedarse detrás de los rellenos de %semanal en segundo plano de la cartera.
+  const tryEtf=async()=>{ if(!etfTicker) return null; const etf=await _tdFetchHist(etfTicker,outputsize,{priority:true}); return etf?{...etf,viaEtf:true,etfTicker}:null; };
+  let fresh=isIdx?null:await _tdFetchHist(ticker,outputsize,{priority:true});
   // Con key de Twelve Data puesta, el ETF de respaldo del índice se prueba ANTES que la lenta
   // cascada de proxies CORS de Yahoo (hasta 6 intentos en serie, 8s cada uno) — una sola llamada
   // directa, sin proxy. Antes el ETF solo se probaba como último recurso tras agotar esa cascada,
@@ -11137,7 +11146,9 @@ async function fetchDailyHistory(ticker,range){
   // Si falla (símbolo no soportado, sin key, etc.) se sigue con Yahoo normalmente, sin romper nada.
   if(getTDKey()){
     try{
-      const h=await _tdFetchHist(ticker,_tdOutputsizeForRange(range));
+      // priority:true: el usuario está esperando esta pestaña en pantalla, no debe quedarse
+      // detrás de los rellenos de %semanal en segundo plano de toda la cartera (ver _tdThrottled).
+      const h=await _tdFetchHist(ticker,_tdOutputsizeForRange(range),{priority:true});
       if(h&&h.closes&&h.closes.length>=30) return h;
     }catch(e){}
   }
