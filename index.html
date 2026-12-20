@@ -323,10 +323,32 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
 .dash-drive-btn:hover{background:#eff6ff;color:#2563eb;border-color:#bfdbfe;}
 .dark .dash-drive-btn:hover{background:#0c1832;color:#7ab4f5;border-color:#1e3a6e;}
 /* ── VIX BAR ── */
-.vix-bar-mini{height:6px;border-radius:3px;background:linear-gradient(90deg,#16a34a 0%,#16a34a 30%,#d97706 30%,#d97706 55%,#dc2626 55%,#dc2626 100%);position:relative;width:60px;margin:3px auto 0;}
+/* Tramos alineados con updateDashMktTile(): calma menor que 15 (0-10%) · normal 15-20 (10-20%) ·
+   tensión 20-30 (20-40%) · pánico mayor que 30 (40-100%), sobre la escala (vix-10)/50 usada por el marcador. */
+.vix-bar-mini{height:6px;border-radius:3px;background:linear-gradient(90deg,#16a34a 0%,#16a34a 10%,#eab308 10%,#eab308 20%,#f59e0b 20%,#f59e0b 40%,#dc2626 40%,#dc2626 100%);position:relative;width:60px;margin:3px auto 0;}
 .vix-needle{position:absolute;top:-4px;width:3px;height:14px;background:var(--surface);border-radius:2px;transform:translateX(-50%);}
+/* Versión compacta del marcador VIX para la casilla del ticker (ancho/alto más pequeños para no
+   aumentar la altura fija de .mkt-bar, sobre todo en móvil). */
+.mkt-vix-bar{height:5px;border-radius:2.5px;width:42px;margin:3px auto 0;background:linear-gradient(90deg,#16a34a 0%,#16a34a 10%,#eab308 10%,#eab308 20%,#f59e0b 20%,#f59e0b 40%,#dc2626 40%,#dc2626 100%);position:relative;}
+.mkt-vix-needle{position:absolute;top:-2.5px;width:2px;height:10px;background:var(--surface);border:1px solid var(--text);border-radius:1px;transform:translateX(-50%);}
 .fg-bar-mini{height:6px;border-radius:3px;background:linear-gradient(90deg,#dc2626 0%,#dc2626 25%,#d97706 25%,#d97706 45%,#eab308 45%,#eab308 55%,#65a30d 55%,#65a30d 75%,#16a34a 75%,#16a34a 100%);position:relative;width:60px;margin:3px auto 0;}
 .fg-needle{position:absolute;top:-4px;width:3px;height:14px;background:var(--surface);border-radius:2px;transform:translateX(-50%);}
+/* Velocímetro (semicírculo) compacto para Sentimiento en la casilla del ticker — aguja de
+   rojo (miedo) a verde (codicia), pivote en el centro inferior. */
+.mkt-fg-gauge{width:36px;height:18px;margin:3px auto 0;position:relative;border-radius:36px 36px 0 0;overflow:hidden;background:conic-gradient(from 270deg at 50% 100%,#dc2626 0deg,#f59e0b 45deg,#eab308 90deg,#84cc16 135deg,#16a34a 180deg,transparent 180deg);}
+.mkt-fg-needle{position:absolute;left:50%;bottom:0;width:2px;height:16px;background:var(--text);border-radius:1px;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);}
+.mkt-fg-pivot{position:absolute;left:50%;bottom:-2px;width:4px;height:4px;border-radius:50%;background:var(--text);transform:translateX(-50%);}
+/* ── Versión grande de VIX/Sentimiento (tarjetas destacadas arriba del dashboard, ver
+   renderMktHero()) — mismos tramos y colores que las casillas del ticker, solo más grandes. ── */
+/* Mismo tamaño de tarjeta que "Resultados y noticias" / "Próximo evento": reutiliza .hero-kpi-row
+   y .hero-kpi tal cual (ver más abajo), solo se añaden aquí el velocímetro y la barra del VIX. */
+.mkt-hero-lbl{display:flex;align-items:center;gap:6px;}
+.mkt-hero-val-row{display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap;row-gap:6px;}
+.mkt-fg-gauge-big{width:46px;height:23px;flex-shrink:0;position:relative;border-radius:46px 46px 0 0;overflow:hidden;background:conic-gradient(from 270deg at 50% 100%,#dc2626 0deg,#f59e0b 45deg,#eab308 90deg,#84cc16 135deg,#16a34a 180deg,transparent 180deg);}
+.mkt-fg-needle-big{position:absolute;left:50%;bottom:0;width:2px;height:20px;background:var(--text);border-radius:1px;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);}
+.mkt-fg-pivot-big{position:absolute;left:50%;bottom:-3px;width:6px;height:6px;border-radius:50%;background:var(--text);transform:translateX(-50%);}
+.mkt-vix-bar-big{height:8px;border-radius:4px;width:100%;max-width:110px;flex-shrink:0;position:relative;background:linear-gradient(90deg,#16a34a 0%,#16a34a 10%,#eab308 10%,#eab308 20%,#f59e0b 20%,#f59e0b 40%,#dc2626 40%,#dc2626 100%);}
+.mkt-vix-needle-big{position:absolute;top:-3px;width:3px;height:14px;background:var(--surface);border:1.5px solid var(--text);border-radius:1.5px;transform:translateX(-50%);}
 /* ── EVENTS ── */
 .ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 @media(max-width:900px){.ev-grid{grid-template-columns:1fr;}}
@@ -919,11 +941,13 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
       <div class="mkt-item"><div class="mkt-name">Dow Jones</div><div class="mkt-val" id="dm-dow">—</div><div class="mkt-chg" id="dc-dow">—</div></div>
       <div class="mkt-item">
         <div class="mkt-name">VIX <span id="vix-lbl" style="font-size:7px;padding:1px 3px;border-radius:3px;background:rgba(128,128,128,.2);"></span></div>
-        <div class="mkt-val" id="dm-vix">—</div>
+        <div class="mkt-val"><span id="dm-vix">—</span><span id="vix-arrow" style="font-size:10px;margin-left:2px;"></span></div>
+        <div class="mkt-vix-bar"><span class="mkt-vix-needle" id="vix-needle"></span></div>
       </div>
       <div class="mkt-item">
         <div class="mkt-name">Sentimiento <span id="fg-lbl" style="font-size:7px;padding:1px 3px;border-radius:3px;background:rgba(128,128,128,.2);"></span></div>
         <div class="mkt-val" id="dm-fg">—</div>
+        <div class="mkt-fg-gauge"><span class="mkt-fg-needle" id="fg-gauge-needle"></span><span class="mkt-fg-pivot"></span></div>
       </div>
       <div class="mkt-item"><div class="mkt-name">Bitcoin</div><div class="mkt-val" id="dm-btc">—</div><div class="mkt-chg" id="dc-btc">—</div></div>
       <div class="mkt-item"><div class="mkt-name">Oro</div><div class="mkt-val" id="dm-gold">—</div><div class="mkt-chg" id="dc-gold">—</div></div>
@@ -994,6 +1018,24 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
         <button id="btn-restore-hidden" class="co-btn" style="width:100%;justify-content:flex-start;display:none;margin-bottom:4px;" onclick="restoreHidden()"><span id="aic-restore"></span>Restaurar ocultas</button>
         <button class="co-btn" style="width:100%;justify-content:flex-start;" onclick="openBackupModal()" title="Copia tus empresas y precios de compra a otro dispositivo (móvil). Tus datos se guardan solo en este navegador."><span id="aic-backup"></span>Copia / Pasar al móvil</button>
         <div style="font-size:9px;color:var(--muted);text-align:right;margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">Última actualización: <span id="dash-prices-ts">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Sentimiento de mercado y VIX, mismo tamaño de tarjeta que "Resultados y noticias" / "Próximo evento" ── -->
+  <div class="hero-kpi-row">
+    <div class="hero-kpi">
+      <div class="hero-kpi-lbl mkt-hero-lbl">Sentimiento del mercado <span id="fg-lbl-big" style="font-size:8px;padding:1px 4px;border-radius:3px;background:rgba(128,128,128,.2);"></span></div>
+      <div class="mkt-hero-val-row">
+        <div class="hero-kpi-val" id="dm-fg-big">—</div>
+        <div class="mkt-fg-gauge-big"><span class="mkt-fg-needle-big" id="fg-gauge-needle-big"></span><span class="mkt-fg-pivot-big"></span></div>
+      </div>
+    </div>
+    <div class="hero-kpi">
+      <div class="hero-kpi-lbl mkt-hero-lbl">VIX <span id="vix-lbl-big" style="font-size:8px;padding:1px 4px;border-radius:3px;background:rgba(128,128,128,.2);"></span></div>
+      <div class="mkt-hero-val-row">
+        <div class="hero-kpi-val"><span id="dm-vix-big">—</span><span id="vix-arrow-big" style="font-size:14px;margin-left:3px;"></span></div>
+        <div class="mkt-vix-bar-big"><span class="mkt-vix-needle-big" id="vix-needle-big"></span></div>
       </div>
     </div>
   </div>
@@ -2825,8 +2867,11 @@ function _lastKnownPrice(key){
 //   · Constellation Software publica en DÓLARES (ventas ~$11,6B) aunque cotice en Toronto en CAD
 //     → CNSWF, su línea estadounidense en USD. Con CSU.TO el precio saldría un ~35% desviado
 //     respecto a unos objetivos calculados en dólares.
+//   · TSMC publica sus cuentas en NT$ (dólares taiwaneses) → 2330.TW, bolsa de Taiwán, TWD.
+//     El ADR en EE. UU. (NYSE:TSM) cotiza en dólares y representa 5 acciones locales: usarlo
+//     como referencia desviaría el precio frente a un valor intrínseco calculado en NT$.
 // Se puede cambiar por empresa desde la cartera (pulsando su divisa) → 'vi_yf_<KEY>'.
-const YF_TICKER={CSU:'CNSWF',ASML:'ASML.AS',AMZN:'AMZN',MSFT:'MSFT',AAPL:'AAPL',GOOGL:'GOOGL',META:'META',NVDA:'NVDA',WDC:'WDC'};
+const YF_TICKER={CSU:'CNSWF',ASML:'ASML.AS',AMZN:'AMZN',MSFT:'MSFT',AAPL:'AAPL',GOOGL:'GOOGL',META:'META',NVDA:'NVDA',WDC:'WDC',TSM:'2330.TW'};
 
 // ══════════════════════════════════════════════════════════════════
 // PERFIL PÚBLICO DE LA EMPRESA (Finnhub) — logo, web, sector, bolsa, país
@@ -3669,10 +3714,18 @@ function autoISDFromFinancials(rows){
   let em0=_avgRecent(ebitM,3); em0=(em0==null||em0<-50)?18:Math.min(70,em0); const em=Array(5).fill(+(+em0).toFixed(1));
   let tr0=_avgRecent(tax,3); tr0=(tr0==null||tr0<5||tr0>40)?21:tr0; const tr=Array(5).fill(+(+tr0).toFixed(1));
   let cx0=_avgRecent(capexM,3); cx0=(cx0==null||cx0<0)?4:Math.min(40,cx0); const cx=Array(5).fill(+(+cx0).toFixed(1));
-  let di0=0; if(sh.length>=2&&sh[0]>0) di0=(Math.pow(last(sh)/sh[0],1/(sh.length-1))-1)*100;
-  if(!isFinite(di0)||di0>6) di0=1; // >6%/año sostenido ≈ split o dato sucio (p.ej. NVDA 10:1) → dilución suave
-  di0=Math.max(-4,Math.min(4,di0)); const di=Array(5).fill(+di0.toFixed(1));
-  return {sg,em,tr,di,cx,wc:Array(5).fill(0),_g:+g.toFixed(1)};
+  // Dilución: solo si hay ≥2 años con dato real de acciones; si no, no se estima (null → '—' en la
+  // tabla) en vez de aparentar una dilución del 0% que el modelo nunca llegó a calcular.
+  let di0=null;
+  if(sh.length>=2&&sh[0]>0) di0=(Math.pow(last(sh)/sh[0],1/(sh.length-1))-1)*100;
+  if(di0!=null){
+    if(!isFinite(di0)||di0>6) di0=1; // >6%/año sostenido ≈ split o dato sucio (p.ej. NVDA 10:1) → dilución suave
+    di0=Math.max(-4,Math.min(4,di0));
+  }
+  const di=Array(5).fill(di0!=null?+di0.toFixed(1):null);
+  // Capital circulante: este modelo no lo estima (no hay dato SEC suficiente para proyectarlo) —
+  // null en vez de 0 para no aparentar un "sin efecto en WC" que nadie ha calculado.
+  return {sg,em,tr,di,cx,wc:Array(5).fill(null),_g:+g.toFixed(1)};
 }
 // Réplica pura de la rama de simulación de calcISModel, con isD arbitrario y empresa explícita
 function projectFromISD(isd,c){
@@ -3735,7 +3788,7 @@ function _fillAutoVal(key,isd){
       <span style="font-size:9px;color:var(--muted);">no sustituye tu hoja, la complementa</span>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:10px;">
-      ${[['Crec. ventas',`${isd.sg[0]}% → ${isd.sg[4]}%`],['Mg. EBIT',`${isd.em[0]}%`],['Tax rate',`${isd.tr[0]}%`],['CapEx/Vtas',`${isd.cx[0]}%`],['Dilución',`${isd.di[0]}%`]]
+      ${[['Crec. ventas',`${isd.sg[0]}% → ${isd.sg[4]}%`],['Mg. EBIT',`${isd.em[0]}%`],['Tax rate',`${isd.tr[0]}%`],['CapEx/Vtas',`${isd.cx[0]}%`],['Dilución',isd.di[0]!=null?`${isd.di[0]}%`:'—']]
         .map(([l,v])=>`<span style="background:${_dm()?'#1c2333':'#f7f6f3'};border:1px solid var(--border);border-radius:8px;padding:3px 8px;"><b style="color:var(--sub);">${l}:</b> ${v}</span>`).join('')}
     </div>
     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:380px;">
@@ -5228,13 +5281,13 @@ function rSidebarEmpresa(){
     <div class="sidebar-section" style="padding:10px 14px;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
         <div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;padding:8px 10px;text-align:center;">
-          <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">Último: ${f.lastQ.label}</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">Último: ${f.lastQ.label}</div>
           <div style="font-size:11px;font-weight:700;color:${_dm()?'#e2e8f0':'#1a1814'};">${f.lastQ.salesVal}</div>
           <div style="font-size:10px;font-weight:700;color:${f.lastQ.salesYoY>=0?'#16a34a':'#dc2626'};">${f.lastQ.salesYoY>=0?'+':''}${f.lastQ.salesYoY}% ventas</div>
           <div style="font-size:10px;font-weight:700;color:${f.lastQ.epsYoY>=0?'#16a34a':'#dc2626'};">${f.lastQ.epsYoY>=0?'+':''}${f.lastQ.epsYoY}% EPS</div>
         </div>
         <div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;padding:8px 10px;text-align:center;">
-          <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">Próx: ${f.nextQ.label}</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">Próx: ${f.nextQ.label}</div>
           <div style="font-size:10px;color:var(--sub);line-height:1.4;">${f.nextQ.salesEst} ventas</div>
           <div style="font-size:10px;color:var(--sub);">EPS ${f.nextQ.epsEst}</div>
           <div style="font-size:9px;color:var(--muted);margin-top:2px;">${co.earningsLabel}</div>
@@ -5559,12 +5612,12 @@ function rMiPosicion(vd,fv5){
     <!-- Bloque principal: P&L grande -->
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
       <div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:10px;padding:10px 12px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Precio compra · Acciones</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Precio compra · Acciones</div>
         <div style="font-size:14px;font-weight:700;color:${_dm()?'#e2e8f0':'#1a1814'};">${mny(posSym+N(pos.buyPrice,2)+' × '+N(pos.shares))}</div>
         <div style="font-size:10px;color:var(--muted);margin-top:2px;">Coste total: ${mny(posSym+N(Math.round(cost)))}</div>
       </div>
       <div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:10px;padding:10px 12px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Valor hoy · Precio ${posSym}${N(posPrice,2)}</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Valor hoy · Precio ${posSym}${N(posPrice,2)}</div>
         <div style="font-size:14px;font-weight:700;color:${_dm()?'#e2e8f0':'#1a1814'};">${mny(posSym+N(Math.round(valNow)))}</div>
         <div style="font-size:10px;color:var(--muted);margin-top:2px;">${pos.buyDate?'Comprado: '+pos.buyDate:'Sin fecha'}</div>
       </div>
@@ -5579,13 +5632,13 @@ function rMiPosicion(vd,fv5){
     <div style="display:grid;grid-template-columns:${spComp!==null?'1fr 1fr 1fr':'1fr 1fr'};gap:8px;">
       ${spComp!==null?`
       <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">vs S&amp;P 500 desde tu compra</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">vs S&amp;P 500 desde tu compra</div>
         <div style="font-size:15px;font-weight:600;color:${spComp>=0?'#16a34a':'#dc2626'};">${spComp>=0?'+':''}${spComp.toFixed(1)}pp</div>
         <div style="font-size:9px;color:var(--muted);">Tú: ${pnlPct>=0?'+':''}${pnlPct.toFixed(1)}% · S&amp;P: ${pos.spReturn>=0?'+':''}${(+pos.spReturn).toFixed(1)}%</div>
       </div>`:''}
       ${fv5Comparable?`
       <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Target 5Y desde tu coste</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Target 5Y desde tu coste</div>
         <div style="font-size:15px;font-weight:600;color:${upside5Y>=0?'#16a34a':'#dc2626'};">${upside5Y>=0?'+':''}${upside5Y.toFixed(0)}%</div>
         <div style="font-size:9px;color:var(--muted);">vs ${upside5YFromNow>=0?'+':''}${upside5YFromNow.toFixed(0)}% desde precio actual</div>
       </div>`:''}
@@ -5987,7 +6040,7 @@ function rResumen(){
       return `<div class="card" style="margin-bottom:10px;">
         <div class="ctitle">Datos de tu hoja (plantilla financiera)</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;">
-          ${tiles.map(t=>`<div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;padding:7px 3px;text-align:center;"><div style="font-size:8px;color:var(--muted);text-transform:uppercase;">${t.lbl}</div><div style="font-size:14px;font-weight:600;color:var(--text);margin-top:2px;">${t.fmt(t.v)}</div></div>`).join('')}
+          ${tiles.map(t=>`<div style="background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;padding:7px 3px;text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;">${t.lbl}</div><div style="font-size:14px;font-weight:600;color:var(--text);margin-top:2px;">${t.fmt(t.v)}</div></div>`).join('')}
         </div>
       </div>`;
     })():''}
@@ -6004,12 +6057,12 @@ function rResumen(){
       </div>
       ${fichaData.lastQ?`<div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;">
         <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;min-width:118px;">
-          <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Último: ${fichaData.lastQ.label}</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Último: ${fichaData.lastQ.label}</div>
           <div class="num" style="font-size:12px;font-weight:700;color:var(--text);">${fichaData.lastQ.salesVal}</div>
           <div class="num" style="font-size:10px;font-weight:700;color:${fichaData.lastQ.salesYoY>=0?'var(--green)':'var(--red)'};margin-top:1px;">${fichaData.lastQ.salesYoY>=0?'+':''}${fichaData.lastQ.salesYoY}% v · ${fichaData.lastQ.epsYoY>=0?'+':''}${fichaData.lastQ.epsYoY}% EPS</div>
         </div>
         ${fichaData.nextQ?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;min-width:118px;">
-          <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Próx: ${fichaData.nextQ.label}</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Próx: ${fichaData.nextQ.label}</div>
           <div class="num" style="font-size:11px;font-weight:700;color:var(--sub);">${fichaData.nextQ.salesEst}</div>
           <div class="num" style="font-size:10px;color:var(--muted);">EPS est. ${fichaData.nextQ.epsEst}</div>
         </div>`:''}
@@ -6317,11 +6370,15 @@ function rTecnico(){
 function rGraficos(){
   const H='position:relative;height:220px;'; // mismo tamaño para todos
   const hasProj=co.pS&&co.pF&&co.pEPS;
+  const hasCapAlloc=((co.capex||[]).filter(v=>v!=null).length>=3)||((co.dividends||[]).filter(v=>v!=null).length>=3);
   return`
   <div class="card"><div class="ctitle">Ventas, FCF y EPS</div><div style="${H}"><canvas id="c-hist"></canvas></div><div class="chart-note">Ventas/FCF en ${curSymG()}M (izq) · EPS en ${curSymG()} (der)${hasProj?' · "e" = proyección':''}</div></div>
   <div class="card"><div class="ctitle">Márgenes (EBITDA, EBIT, FCF)</div><div style="${H}"><canvas id="c-mg"></canvas></div>${hasProj?'<div class="chart-note" title="Margen EBIT proyectado = EBITDA de tu hoja × ratio EBIT/EBITDA actual">"e" = proyección (EBIT estimado ⓘ)</div>':''}</div>
   <div class="card"><div class="ctitle">ROIC vs WACC (${co.wacc}%) — Creación de valor</div><div style="${H}"><canvas id="c-roic"></canvas></div><div class="chart-note">Verde = ROIC > WACC (crea valor) · Rojo = destruye valor</div></div>
-  <div class="card"><div class="ctitle">💹 Múltiplos históricos — EV/FCF y PER</div><div style="${H}"><canvas id="c-mult"></canvas></div><div class="chart-note">Línea punteada = mediana histórica</div></div>`;
+  <div class="card"><div class="ctitle">💹 Múltiplos históricos — EV/FCF y PER</div><div style="${H}"><canvas id="c-mult"></canvas></div><div class="chart-note">Línea punteada = mediana histórica</div></div>
+  <div class="card"><div class="ctitle">FCF vs ROIC</div><div style="${H}"><canvas id="c-fvr"></canvas></div><div class="chart-note">FCF en ${curSymG()}M (barras, eje izq) · ROIC % vs WACC (línea, eje der)${hasProj?' · "e" = proyección FCF':''}</div></div>
+  <div class="card"><div class="ctitle">Costes % sobre ventas</div><div style="${H}"><canvas id="c-costes"></canvas></div><div class="chart-note">Reparto de cada ${curSymG()}1 de ventas entre costes operativos, amortización (D&A) y margen EBIT</div></div>
+  <div class="card"><div class="ctitle">Asignación de capital (FCF)</div><div style="${H}">${hasCapAlloc?'<canvas id="c-capalloc"></canvas>':'<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:11.5px;text-align:center;padding:0 14px;">Añade las filas opcionales <b>CapEx</b> y/o <b>Dividendos</b> en la hoja "2.FCF" de tu Excel para ver aquí a qué dedica la empresa su FCF.</div>'}</div>${hasCapAlloc?`<div class="chart-note">${curSymG()}M por año · "Resto" = recompras + variación de caja (no desglosado en tu hoja)</div>`:''}</div>`;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -6355,7 +6412,7 @@ async function renderCentroDatosLive(){
   const roa=pick('roaTTM','roaRfy','roaAnnual');
   const de=pick('totalDebt/totalEquityQuarterly','totalDebt/totalEquityAnnual','longTermDebt/equityQuarterly');
   const ic=pick('netInterestCoverageTTM','netInterestCoverageAnnual');
-  const tile=(lbl,val,suf,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${val!=null?(col||'var(--text)'):'var(--muted)'};">${val!=null?val.toFixed(1)+suf:'—'}</div></div>`;
+  const tile=(lbl,val,suf,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px;text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${val!=null?(col||'var(--text)'):'var(--muted)'};">${val!=null?val.toFixed(1)+suf:'—'}</div></div>`;
   box2.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;">
     ${tile('Margen bruto',gm,'%')}
     ${tile('Margen neto',nm,'%')}
@@ -6602,7 +6659,7 @@ function rValoracion(){
         ${(()=>{const _ev=price*isM[0].sh+isM[0].nd;return[{id:'mt-per',lbl:'PER',raw:price/Math.max(isM[0].eps,.01),m:co.medPER,c:'#7c3aed',tip:'per'},{id:'mt-evfcf',lbl:'EV/FCF',raw:_ev/Math.max(isM[0].fcf,1),m:co.medEvFcf,c:'#b45309',tip:'evfcf'},{id:'mt-eveb',lbl:'EV/EBITDA',raw:_ev/Math.max(isM[0].eb,1),m:co.medEvEbitda,c:'#2563eb'},{id:'mt-evei',lbl:'EV/EBIT',raw:_ev/Math.max(isM[0].ebit,1),m:me,c:'#16a34a'}];})().map(t=>{const v=Math.round(t.raw),med=Math.round(t.m),ok=t.raw<=t.m,pct=((t.raw-t.m)/t.m*100);return`<div id="${t.id}" ${t.tip?`data-tip="${t.tip}" `:''}style="background:${ok?'#f0fdf4':'#fef2f2'};border:1px solid ${ok?'#bbf7d0':'#fecaca'};border-radius:9px;padding:8px;text-align:center;${t.tip?'cursor:pointer;':''}"><div style="font-size:8px;color:${t.c};font-weight:700;text-transform:uppercase;margin-bottom:3px;">${t.lbl} <span style="opacity:.55;">${_fwdYr}e</span>${t.tip?' <span style="opacity:.6;">ⓘ</span>':''}</div><div class="mt-val" style="font-size:16px;font-weight:600;color:${t.c};">${v}x</div><div class="mt-pct" style="font-size:9px;font-weight:700;color:${ok?'#16a34a':'#dc2626'};">${pct>=0?'+':''}${pct.toFixed(0)}% vs med</div></div>`;}).join('')}
       </div>
       <div id="val-verd-box" style="background:${vc}12;border:1.5px solid ${vc}40;border-radius:10px;padding:10px 14px;text-align:center;min-width:90px;">
-        <div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Veredicto</div>
+        <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Veredicto</div>
         <div class="val-verd-txt" style="font-size:14px;font-weight:600;color:${vc};">${vd.verdict}</div>
         <div class="val-verd-sub" style="font-size:9px;color:${vc};font-weight:600;">${vd.totalScore}/100</div>
       </div>
@@ -6790,6 +6847,22 @@ function rValoracion(){
 // que comparten sector, con los múltiplos y márgenes que ya calculamos
 // (sin llamadas nuevas: usa DB tal cual está cargado).
 // ═══════════════════════════════════════════════════════════════════
+// Múltiplo AL QUE COTIZA HOY (precio en vivo ÷ última cifra anual real), para comparar contra
+// la mediana histórica y ver de un vistazo si el momento actual es caro o barato frente a su
+// propio histórico — no solo frente al resto de la cartera.
+function _curMultsFor(c){
+  const k=coKeyOf(c);
+  const p=(c===co)?price:(priceForKey(k)||c.price);
+  if(!(p>0)||!(c.shares>0)) return{per:null,evEbitda:null,evEbit:null,evFcf:null};
+  const nd=(c.netDebt&&c.netDebt[9])||0, ev=p*c.shares+nd;
+  const eps=c.eps&&c.eps[9], ebitda=c.ebitda&&c.ebitda[9], ebit=c.ebit&&c.ebit[9], fcf=c.fcf&&c.fcf[9];
+  return{
+    per:(eps>0)?p/eps:null,
+    evEbitda:(ebitda>0)?ev/ebitda:null,
+    evEbit:(ebit>0)?ev/ebit:null,
+    evFcf:(fcf>0)?ev/fcf:null,
+  };
+}
 function rComparables(){
   const key=coKeyOf(co);
   const bucket=sectorBucket(key);
@@ -6799,7 +6872,8 @@ function rComparables(){
     const per=c.med5PER||c.medPER, evEbitda=c.med5EvEbitda||c.medEvEbitda;
     const evEbit=c.med5EvEbit||c.medEvEbit, evFcf=c.med5EvFcf||c.medEvFcf;
     const ebitM=c.ebitM&&c.ebitM[9], roic=c.roic&&c.roic[9];
-    return{key:coKeyOf(c),name:c.name,ticker:c.ticker,per,evEbitda,evEbit,evFcf,ebitM,roic,isCur};
+    const cur=_curMultsFor(c);
+    return{key:coKeyOf(c),name:c.name,ticker:c.ticker,per,evEbitda,evEbit,evFcf,ebitM,roic,isCur,cur};
   };
   const curRow=toRow(co,true);
   const peerRows=peerKeys.map(k=>toRow(DB[k],false)).filter(r=>r.per!=null||r.evEbitda!=null||r.evEbit!=null||r.evFcf!=null);
@@ -6818,20 +6892,34 @@ function rComparables(){
   // si no, caemos a la referencia de sector (pervRef) — mismo listón que usa sectorRefFor() en el resto de la app.
   const perBench=medPer!=null?medPer:(sref?sref.pervRef:null);
   const valLabel=(v,med)=>{ if(v==null||med==null) return{t:'—',c:'var(--muted)'}; const d=(v-med)/med; return d>0.05?{t:'Más exigente',c:'#dc2626'}:d<-0.05?{t:'Menos exigente',c:'#16a34a'}:{t:'En línea',c:'#d97706'};};
-  const curLabel=valLabel(curRow.per,perBench);
+  // La etiqueta "Valoración" compara contra el PER actual (precio de hoy) cuando lo tenemos —
+  // así refleja el momento presente, no solo la mediana histórica de la empresa.
+  const perNow=r=>r.cur&&r.cur.per!=null?r.cur.per:r.per;
+  const curLabel=valLabel(perNow(curRow),perBench);
   const roicLabel=(()=>{const peerMedRoic=peerRows.length?_median(peerRows.map(r=>r.roic)):null; if(curRow.roic==null||peerMedRoic==null) return ''; const d=curRow.roic-peerMedRoic; return d>2?'por encima de':d<-2?'por debajo de':'en línea con';})();
   const fmtx=v=>v!=null?Math.round(v)+'x':'—';
+  // Celda compacta: múltiplo actual (precio de hoy) arriba, mediana histórica debajo — así
+  // cabe en el mismo ancho de columna en vez de añadir una columna nueva (rompería en móvil).
+  const fmtCell=(curVal,medVal)=>{
+    if(curVal==null&&medVal==null) return `<td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>`;
+    let color='var(--text)';
+    if(curVal!=null&&medVal!=null){const d=(curVal-medVal)/medVal; color=d>0.05?'#dc2626':d<-0.05?'#16a34a':'#d97706';}
+    return `<td style="text-align:center;padding:6px 5px;">
+      <div style="font-weight:700;color:${color};">${fmtx(curVal)}</div>
+      <div style="font-size:9px;color:var(--muted);font-weight:500;">med ${fmtx(medVal)}</div>
+    </td>`;
+  };
   const fmtp=v=>v!=null?v.toFixed(0)+'%':'—';
   return`<div>
   <div class="card" style="margin-bottom:10px;">
     <div class="ctitle">Comparables — ${bucket}</div>
-    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">${showSectorRef?`Primero la referencia general del sector "${bucket}" (no es una empresa, es el listón que usa el resto de la app). `:''}Luego tu cartera (PER, EV/EBITDA, EV/EBIT y EV/FCF mediana 5Y de cada empresa, o 10Y si no hay 5Y; margen EBIT y ROIC del último año).${showRivalRow?` Después tu competidor directo según la ficha de ${co.name} (dato en vivo vía Finnhub, no de tu Excel).`:''}${sectorPeerKeys.length?` Al final, hasta ${sectorPeerKeys.length} empresa${sectorPeerKeys.length===1?'':'s'} real${sectorPeerKeys.length===1?'':'es'} del sector que no están en tu cartera (dato en vivo vía Finnhub).`:''}</div>
+    <div style="font-size:9px;color:var(--muted);margin:-4px 0 10px;line-height:1.5;">${showSectorRef?`Primero la referencia general del sector "${bucket}" (no es una empresa, es el listón que usa el resto de la app). `:''}Luego tu cartera: en cada múltiplo, arriba el <b>actual</b> (precio de hoy) y debajo la <b>mediana</b> 5Y (o 10Y si no hay 5Y) — en rojo si cotiza más caro que su propia mediana, en verde si más barato; margen EBIT y ROIC del último año.${showRivalRow?` Después tu competidor directo según la ficha de ${co.name} (dato en vivo vía Finnhub, no de tu Excel).`:''}${sectorPeerKeys.length?` Al final, hasta ${sectorPeerKeys.length} empresa${sectorPeerKeys.length===1?'':'s'} real${sectorPeerKeys.length===1?'':'es'} del sector que no están en tu cartera (dato en vivo vía Finnhub).`:''}</div>
     ${(peerRows.length||showSectorRef)?`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:11.5px;color:var(--text);margin-bottom:10px;">
       ${co.name} cotiza con una valoración <b style="color:${curLabel.c};">${curLabel.t.toLowerCase()}</b> que ${medPer!=null?`la mediana del grupo (${peerRows.length} comparable${peerRows.length===1?'':'s'})`:`la referencia del sector "${bucket}"`}${roicLabel?`, con un ROIC <b>${roicLabel}</b> la mediana del grupo`:''}.
     </div>`:''}
     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:620px;">
       <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};">
-        <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Empresa</th>
+        <th style="text-align:left;padding:6px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);position:sticky;left:0;z-index:2;background:${_dm()?'#1c2333':'#f7f6f3'};">Empresa</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">PER</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBITDA</th>
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">EV/EBIT</th>
@@ -6841,18 +6929,18 @@ function rComparables(){
         <th style="text-align:center;padding:5px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">ROIC</th>
       </tr></thead>
       <tbody>
-        ${(()=>{const lbl={t:'Referencia',c:'var(--muted)'};const r=curRow;return`<tr style="background:${co.color+'10'};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
-            <td style="padding:6px 8px;font-weight:800;color:${co.color};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker} · este activo</div></td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.per)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbitda)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbit)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evFcf)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:700;color:${lbl.c};">${lbl.t}</td>
+        ${(()=>{const r=curRow;return`<tr style="background:${co.color+'10'};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
+            <td style="padding:6px 8px;font-weight:800;color:${co.color};position:sticky;left:0;z-index:1;background:linear-gradient(${co.color+'10'},${co.color+'10'}),var(--surface);box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker} · este activo</div></td>
+            ${fmtCell(r.cur.per,r.per)}
+            ${fmtCell(r.cur.evEbitda,r.evEbitda)}
+            ${fmtCell(r.cur.evEbit,r.evEbit)}
+            ${fmtCell(r.cur.evFcf,r.evFcf)}
+            <td style="text-align:center;padding:6px 5px;font-weight:700;color:${curLabel.c};">${curLabel.t}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.ebitM)}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
           </tr>`;})()}
         ${showSectorRef?`<tr style="border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};background:${_dm()?'#101522':'#f5f6fb'};">
-          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Referencia sector (${bucket}) <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">sector</span><div style="font-size:9px;color:var(--muted);font-weight:500;">listón general, no una empresa</div></td>
+          <td style="padding:6px 8px;font-weight:700;color:var(--muted);position:sticky;left:0;z-index:1;background:${_dm()?'#101522':'#f5f6fb'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">Referencia sector (${bucket}) <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">sector</span><div style="font-size:9px;color:var(--muted);font-weight:500;">listón general, no una empresa</div></td>
           <td style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">${fmtx(sref.pervRef)}</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
@@ -6862,20 +6950,20 @@ function rComparables(){
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">${fmtp(sref.roicRef)}</td>
         </tr>`:''}
         ${peerRows.map(r=>{
-          const lbl=valLabel(r.per,medPer);
+          const lbl=valLabel(perNow(r),medPer);
           return`<tr style="border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">
-            <td style="padding:6px 8px;font-weight:600;color:var(--text);">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker}</div></td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.per)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbitda)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evEbit)}</td>
-            <td style="text-align:center;padding:6px 5px;font-weight:600;">${fmtx(r.evFcf)}</td>
+            <td style="padding:6px 8px;font-weight:600;color:var(--text);position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${r.name}<div style="font-size:9px;color:var(--muted);font-weight:500;">${r.ticker}</div></td>
+            ${fmtCell(r.cur.per,r.per)}
+            ${fmtCell(r.cur.evEbitda,r.evEbitda)}
+            ${fmtCell(r.cur.evEbit,r.evEbit)}
+            ${fmtCell(r.cur.evFcf,r.evFcf)}
             <td style="text-align:center;padding:6px 5px;font-weight:700;color:${lbl.c};">${lbl.t}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.ebitM)}</td>
             <td style="text-align:center;padding:6px 5px;">${fmtp(r.roic)}</td>
           </tr>`;
         }).join('')}
         ${peerRows.length?`<tr style="background:${_dm()?'#161b27':'#f9f8f6'};">
-          <td style="padding:6px 8px;font-weight:700;color:var(--muted);">Mediana de tu cartera</td>
+          <td style="padding:6px 8px;font-weight:700;color:var(--muted);position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#f9f8f6'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">Mediana de tu cartera</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medPer)}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbitda)}</td>
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtx(medEvEbit)}</td>
@@ -6885,7 +6973,7 @@ function rComparables(){
           <td style="text-align:center;padding:6px 5px;font-weight:700;color:var(--muted);">${fmtp(_median(peerRows.map(r=>r.roic)))}</td>
         </tr>`:''}
         ${showRivalRow?`<tr id="comp-rival-tr" style="border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};background:${_dm()?'#161b27':'#fafaf9'};">
-          <td style="padding:6px 8px;font-weight:700;color:${rival.color||'var(--text)'};">${rival.name} <span style="font-size:8px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${rival.ticker} · competidor directo (ficha)</div></td>
+          <td style="padding:6px 8px;font-weight:700;color:${rival.color||'var(--text)'};position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#fafaf9'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${rival.name} <span style="font-size:8px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${rival.ticker} · competidor directo (ficha)</div></td>
           <td id="comp-rival-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
           <td id="comp-rival-evebitda" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
@@ -6895,7 +6983,7 @@ function rComparables(){
           <td id="comp-rival-roic" style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
         </tr>`:''}
         ${sectorPeerKeys.map((k,i)=>{const c=CATALOG[k]||{};return`<tr id="comp-sp-${i}-tr" data-ticker="${k}" style="${(i===0&&!showRivalRow)?`border-top:2px dashed ${_dm()?'#2a3a52':'#d8d3c8'};`:''}background:${_dm()?'#161b27':'#fafaf9'};">
-          <td style="padding:6px 8px;font-weight:700;color:${c.color||'var(--text)'};">${c.name||k} <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${k} · empresa del sector</div></td>
+          <td style="padding:6px 8px;font-weight:700;color:${c.color||'var(--text)'};position:sticky;left:0;z-index:1;background:${_dm()?'#161b27':'#fafaf9'};box-shadow:${_dm()?'1px 0 0 #2a3a52':'1px 0 0 #f0ede8'};">${c.name||k} <span style="font-size:8px;font-weight:700;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:1px 5px;">● EN VIVO</span><div style="font-size:9px;color:var(--muted);font-weight:500;">${k} · empresa del sector</div></td>
           <td id="comp-sp-${i}-per" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">cargando…</td>
           <td id="comp-sp-${i}-ev" style="text-align:center;padding:6px 5px;font-weight:600;color:var(--muted);">—</td>
           <td style="text-align:center;padding:6px 5px;color:var(--muted);">—</td>
@@ -7460,6 +7548,54 @@ function buildCharts(tab){
     }
     const c4=document.getElementById('c-mult');
     if(c4) charts.mult=new Chart(c4,{type:'line',data:{labels:co.years,datasets:[{label:'EV/FCF',data:co.hEvF,borderColor:'#b45309',tension:.35,pointRadius:3,borderWidth:2.5,spanGaps:false},{label:'PER',data:co.hPER,borderColor:'#7c3aed',tension:.35,pointRadius:3,borderWidth:2,borderDash:[5,3],spanGaps:false},{label:`Med. EV/FCF ${Math.round(co.medEvFcf)}x`,data:Array(co.years.length).fill(co.medEvFcf),borderColor:'#b45309',borderWidth:1,borderDash:[3,3],pointRadius:0},{label:`Med. PER ${Math.round(co.medPER)}x`,data:Array(co.years.length).fill(co.medPER),borderColor:'#7c3aed',borderWidth:1,borderDash:[3,3],pointRadius:0}]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:11},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>Math.round(v)+'x'}}}}});
+    // FCF vs ROIC — mismo patrón dual-eje que c-hist (barras FCF izq, línea ROIC % der + WACC de referencia)
+    const c5=document.getElementById('c-fvr');
+    if(c5){
+      const hasProjF=co.pF&&co.pF.length>0;
+      const histNF=co.years.length;
+      const fLabels=[...co.years.map(String),...(hasProjF?co.pY.map(y=>y+'e'):[])];
+      const fFcf=[...co.fcf,...(hasProjF?co.pF:[])];
+      const fRoic=[...co.roic,...Array(hasProjF?co.pY.length:0).fill(null)]; // no hay ROIC proyectado en los datos
+      const barShadeF=(base,n)=>Array.from({length:n},(_,i)=>i<histNF?base:base+'80');
+      charts.fvr=new Chart(c5,{data:{labels:fLabels,datasets:[
+        {type:'bar',label:'FCF ('+cs+'M)',data:fFcf,backgroundColor:barShadeF('#16a34a',fFcf.length),borderRadius:4,yAxisID:'y',order:2},
+        {type:'line',label:'ROIC %',data:fRoic,borderColor:'#1e3a5f',backgroundColor:'#1e3a5f',tension:.35,pointRadius:3,borderWidth:2.5,yAxisID:'y1',order:1,spanGaps:false},
+        {type:'line',label:`WACC ${co.wacc}%`,data:Array(fLabels.length).fill(co.wacc),borderColor:'#dc2626',borderWidth:1.5,borderDash:[5,3],pointRadius:0,yAxisID:'y1',order:1}
+      ]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:11},boxWidth:10,padding:12}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{position:'left',grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v>=1000||v<=-1000?cs+(v/1000).toFixed(0)+'K':cs+v}},y1:{position:'right',grid:{display:false},ticks:{color:tc,font:{size:10},callback:v=>v+'%'}}}}});
+    }
+    // Costes % sobre ventas — desglosa 100% de ventas en costes operativos (antes D&A), D&A y margen EBIT
+    // (siempre disponible: solo usa ebitdaM/ebitM). Si la hoja trae Gross Profit, se añade el COGS real.
+    const c6=document.getElementById('c-costes');
+    if(c6){
+      const opEx=co.ebitdaM.map(v=>v!=null?+(100-v).toFixed(1):null);
+      const da=co.ebitdaM.map((v,i)=>(v!=null&&co.ebitM[i]!=null)?+(v-co.ebitM[i]).toFixed(1):null);
+      const datasetsC=[
+        {label:'Costes operativos (antes D&A)',data:opEx,backgroundColor:'#dc262680',borderColor:'#dc2626',borderWidth:1.5,stack:'s'},
+        {label:'D&A',data:da,backgroundColor:'#d9770680',borderColor:'#d97706',borderWidth:1.5,stack:'s'},
+        {label:'Margen EBIT',data:co.ebitM,backgroundColor:'#16a34a80',borderColor:'#16a34a',borderWidth:1.5,stack:'s'}
+      ];
+      const hasGP=(co.grossProfit||[]).filter(v=>v!=null).length>=3;
+      if(hasGP) datasetsC.push({type:'line',label:'Coste de ventas (COGS) %',data:co.sales.map((s,i)=>(s>0&&co.grossProfit[i]!=null)?+(100-co.grossProfit[i]/s*100).toFixed(1):null),borderColor:'#7c3aed',backgroundColor:'#7c3aed',borderWidth:2,pointRadius:2,tension:.3,order:0});
+      charts.costes=new Chart(c6,{type:'bar',data:{labels:co.years,datasets:datasetsC},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10}}},scales:{x:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v+'%'},suggestedMax:100,min:0}}}});
+    }
+    // Asignación de capital (FCF) — solo si la hoja trae CapEx y/o Dividendos (filas opcionales de "2.FCF");
+    // nunca se inventa el dato (regla de oro 1). La reducción de deuda neta sí es siempre calculable (netDebt).
+    const c7=document.getElementById('c-capalloc');
+    if(c7){
+      const capexArr=co.capex||[],divArr=co.dividends||[],ndArr=co.netDebt||[],nCA=co.years.length;
+      const debtUse=Array.from({length:nCA},(_,i)=>(i>0&&ndArr[i]!=null&&ndArr[i-1]!=null)?+(ndArr[i-1]-ndArr[i]).toFixed(0):null); // +: pagó deuda (usa FCF) · −: se endeudó más (fuente de caja)
+      const restUse=Array.from({length:nCA},(_,i)=>{
+        const f=co.fcf[i]; if(f==null) return null;
+        const used=[capexArr[i],divArr[i],debtUse[i]].filter(v=>v!=null).reduce((a,b)=>a+b,0);
+        return +(f-used).toFixed(0);
+      });
+      charts.capalloc=new Chart(c7,{type:'bar',data:{labels:co.years,datasets:[
+        {label:'CapEx',data:capexArr,backgroundColor:'#d9770680',borderColor:'#d97706',borderWidth:1.5,stack:'s'},
+        {label:'Dividendos',data:divArr,backgroundColor:'#2563eb80',borderColor:'#2563eb',borderWidth:1.5,stack:'s'},
+        {label:'Reducción deuda neta',data:debtUse,backgroundColor:'#dc262680',borderColor:'#dc2626',borderWidth:1.5,stack:'s'},
+        {label:'Resto (recompras/caja)',data:restUse,backgroundColor:'#9a958e80',borderColor:'#9a958e',borderWidth:1.5,stack:'s'}
+      ]},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10}}},scales:{x:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v>=1000||v<=-1000?cs+(v/1000).toFixed(0)+'K':cs+v}}}}});
+    }
   }
   if(tab==='tecnico'){
     setTimeout(()=>renderTechnicals(),80);   // análisis técnico, rentabilidad/riesgo y estacionalidad
@@ -9511,14 +9647,22 @@ async function fetchFearGreed(){
   _renderFearGreed(score,rating,false);
 }
 function _renderFearGreed(score,rating,stale){
-  const pairs=[['dm-fg','fg-lbl','fg-needle'],['mercat-fg-val','mercat-fg-lbl','mercat-fg-needle']];
-  const pos=Math.min(96,Math.max(4,score));
-  pairs.forEach(([vId,lId,nId])=>{
-    const valEl=document.getElementById(vId),lblEl=document.getElementById(lId),needle=document.getElementById(nId);
-    if(valEl){ valEl.textContent=score; valEl.style.opacity=stale?'.5':''; valEl.title=stale?'Último valor conocido — no se ha podido actualizar ahora':''; }
+  const deg=Math.min(100,Math.max(0,score))/100*180-90;
+  const staleMsg=stale?'Último valor conocido — no se ha podido actualizar ahora':'';
+  // Casilla del ticker y tarjeta grande del dashboard: velocímetro (semicírculo), aguja por
+  // rotación de -90° (miedo) a +90° (codicia).
+  [['dm-fg','fg-lbl','fg-gauge-needle'],['dm-fg-big','fg-lbl-big','fg-gauge-needle-big']].forEach(([vId,lId,nId])=>{
+    const valEl=document.getElementById(vId),lblEl=document.getElementById(lId),gaugeNeedle=document.getElementById(nId);
+    if(valEl){ valEl.textContent=score; valEl.style.opacity=stale?'.5':''; valEl.title=staleMsg; }
     if(lblEl) lblEl.textContent=FG_RATING_ES[rating]||rating;
-    if(needle) needle.style.left=pos+'%';
+    if(gaugeNeedle) gaugeNeedle.style.transform='translateX(-50%) rotate('+deg+'deg)';
   });
+  // Tarjeta "Sentimiento del mercado" (análisis): barra plana ya existente, sin cambios
+  const pos=Math.min(96,Math.max(4,score));
+  const mVal=document.getElementById('mercat-fg-val'),mLbl=document.getElementById('mercat-fg-lbl'),mNeedle=document.getElementById('mercat-fg-needle');
+  if(mVal){ mVal.textContent=score; mVal.style.opacity=stale?'.5':''; mVal.title=staleMsg; }
+  if(mLbl) mLbl.textContent=FG_RATING_ES[rating]||rating;
+  if(mNeedle) mNeedle.style.left=pos+'%';
 }
 
 // ── Euríbor 12M (BCE) — índice de referencia de las hipotecas en España ──
@@ -9593,13 +9737,26 @@ function updateDashMktTile(id,price,pct,change,stale){
     cEl.style.opacity=stale?'.5':'';
   }
   if(id==='vix'){
-    const vixReal=price; // VXX no es exactamente VIX pero es buen proxy
-    const lbl=document.getElementById('vix-lbl');
-    if(lbl){lbl.textContent=vixReal<15?'Calma':vixReal<20?'Normal':vixReal<30?'Alerta':'Pánico';}
-    const needle=document.getElementById('vix-needle');
-    if(needle){const pct2=Math.min(96,Math.max(4,(vixReal-10)/50*100));needle.style.left=pct2+'%';}
-    // Actualizar indicador macro lateral
-    const mi=document.getElementById('m-vix')||document.createElement('span');
+    const vixReal=price;
+    const tramo=vixReal<15?'Calma':vixReal<20?'Normal':vixReal<30?'Tensión':'Pánico';
+    const needlePos=Math.min(96,Math.max(4,(vixReal-10)/50*100))+'%';
+    // Casilla del ticker y tarjeta grande del dashboard, mismo dato en ambos sitios.
+    [['dm-vix','vix-lbl','vix-needle','vix-arrow'],['dm-vix-big','vix-lbl-big','vix-needle-big','vix-arrow-big']].forEach(([vId,lId,nId,aId])=>{
+      const vEl=document.getElementById(vId);
+      if(vEl){ vEl.textContent=fmt(price); vEl.style.opacity=stale?'.5':''; vEl.title=stale?'Último precio conocido — no se ha podido actualizar ahora':''; }
+      const lbl=document.getElementById(lId);
+      if(lbl) lbl.textContent=tramo;
+      const needle=document.getElementById(nId);
+      if(needle){ needle.style.left=needlePos; needle.style.opacity=stale?'.5':''; }
+      // Flecha de subida/bajada respecto al cierre de ayer (pct ya es la variación diaria de Yahoo).
+      // Un VIX que sube es más miedo (rojo); que baja, más calma (verde) — lo contrario que en bolsa.
+      const arrow=document.getElementById(aId);
+      if(arrow&&pct!=null&&isFinite(pct)){
+        if(Math.abs(pct)<0.05){ arrow.textContent=''; }
+        else{ arrow.textContent=pct>0?'▲':'▼'; arrow.style.color=pct>0?'var(--red)':'var(--green)'; }
+        arrow.style.opacity=stale?'.5':'';
+      }
+    });
   }
   // Actualizar indicadores macro laterales
   if(id==='tnote'&&document.getElementById('mi-tnote')) document.getElementById('mi-tnote').textContent=price.toFixed(2)+'%';
@@ -11126,21 +11283,39 @@ async function _fetchYahooHistOnce(ticker,range){
     {u:'https://api.allorigins.win/raw?url='+encodeURIComponent(url), unwrap:r=>r},
     {u:'https://corsproxy.io/?url='+encodeURIComponent(url), unwrap:r=>r}, // de pago desde 2026; se deja por si vuelve a ser gratis
   ];
-  const results=await Promise.allSettled(attempts.map(async a=>{
-    const r=await fetch(a.u,{signal:AbortSignal.timeout(12000)});
-    if(!r.ok) throw new Error('http '+r.status);
-    const parsed=parse(a.unwrap(await r.json()));
-    if(!parsed) throw new Error('sin datos');
-    return parsed;
-  }));
-  for(const res of results){ if(res.status==='fulfilled') return res.value; }
-  return null;
+  // Promise.any() en vez de allSettled(): se devuelve en cuanto el PRIMERO de los 6 responde bien,
+  // sin esperar a que los demás acaben (allSettled esperaba a los 6 antes de mirar cuál sirvió —
+  // si el proxy rápido de ese día tardaba 1s pero otro de los 6 colgaba hasta agotar los 12s del
+  // timeout, la función entera se quedaba esos 12s muertos pese a tener ya una respuesta válida:
+  // el motivo real de que el Técnico tardase tanto en cargar). Solo si los 6 fallan (AggregateError)
+  // se cae al fallback de rango más ligero de abajo.
+  // Timeout bajado de 12s a 7s: los proxies que funcionan responden en 1-3s (ver logs), así que un
+  // timeout de 12s solo alargaba la espera cuando TODOS fallan para este rango (p.ej. 10y, payload
+  // grande) antes de caer al fallback de rango más ligero de abajo — con Promise.any ya no afecta
+  // al caso en que alguno responde bien, solo al peor caso.
+  try{
+    return await Promise.any(attempts.map(async a=>{
+      const r=await fetch(a.u,{signal:AbortSignal.timeout(7000)});
+      if(!r.ok) throw new Error('http '+r.status);
+      const parsed=parse(a.unwrap(await r.json()));
+      if(!parsed) throw new Error('sin datos');
+      return parsed;
+    }));
+  }catch(e){ return null; }
 }
 // Si el rango grande pedido (p.ej. 10y para el Técnico) falla entero — payload más pesado, más
 // probable que los proxies gratuitos se caigan o tarden de más —, se reintenta con un rango más
 // ligero antes de rendirse: peor que 10 años de histórico, pero mucho mejor que nada.
 const _RANGE_FALLBACK={'max':'10y','10y':'1y','5y':'1y','2y':'1y'};
 async function fetchDailyHistory(ticker,range){
+  // Caché (misma de Mercado, ver _mercatCacheGet/_mercatCacheSet): sin esto, cada visita a la
+  // pestaña Técnico (o cambio de empresa y vuelta) repetía la cascada entera de proxies CORS
+  // gratuitos aunque los datos de ese día ya se hubieran descargado — el otro motivo (junto al
+  // Promise.allSettled de _fetchYahooHistOnce) de que el Técnico fuera lento/pareciera colgado.
+  const cacheKey='h_'+ticker+'_'+(range||'1y');
+  const cached=_mercatCacheGet(cacheKey,_MERCAT_TTL_HIST);
+  if(cached) return cached;
+  let out=null;
   // Si el usuario tiene puesta su key de Twelve Data (ver Mercado), se prueba primero: llamada
   // directa sin proxy CORS, mucho más fiable que la cascada de proxies gratuitos de más abajo.
   // Si falla (símbolo no soportado, sin key, etc.) se sigue con Yahoo normalmente, sin romper nada.
@@ -11149,16 +11324,20 @@ async function fetchDailyHistory(ticker,range){
       // priority:true: el usuario está esperando esta pestaña en pantalla, no debe quedarse
       // detrás de los rellenos de %semanal en segundo plano de toda la cartera (ver _tdThrottled).
       const h=await _tdFetchHist(ticker,_tdOutputsizeForRange(range),{priority:true});
-      if(h&&h.closes&&h.closes.length>=30) return h;
+      if(h&&h.closes&&h.closes.length>=30) out=h;
     }catch(e){}
   }
-  let r=range||'1y';
-  while(true){
-    const h=await _fetchYahooHistOnce(ticker,r);
-    if(h) return h;
-    if(!_RANGE_FALLBACK[r]) return null;
-    r=_RANGE_FALLBACK[r];
+  if(!out){
+    let r=range||'1y';
+    while(true){
+      const h=await _fetchYahooHistOnce(ticker,r);
+      if(h){ out=h; break; }
+      if(!_RANGE_FALLBACK[r]) break;
+      r=_RANGE_FALLBACK[r];
+    }
   }
+  if(out) _mercatCacheSet(cacheKey,out);
+  return out;
 }
 function _sma(a,n){if(!a||a.length<n)return null;let s=0;for(let i=a.length-n;i<a.length;i++)s+=a[i];return s/n;}
 function _rsi(a,n){n=n||14;if(!a||a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];if(d>=0)g+=d;else l-=d;}const rs=l===0?100:g/l;return 100-100/(1+rs);}
@@ -11193,7 +11372,7 @@ async function renderTechnicals(){
   const cross=(t.sma50!=null&&t.sma200!=null)?(t.sma50>=t.sma200?['Golden cross','#16a34a','media de 50 sesiones por encima de la de 200 → impulso alcista']:['Death cross','#dc2626','media de 50 sesiones por debajo de la de 200 → impulso bajista']):null;
   const rsiTxt=t.rsi==null?'—':t.rsi>=70?'sobrecompra':t.rsi<=30?'sobreventa':'neutral';
   const rsiCol=t.rsi==null?'var(--muted)':t.rsi>=70?'#dc2626':t.rsi<=30?'#16a34a':'#d97706';
-  const tile=(lbl,val,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 8px;text-align:center;"><div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${col||'var(--text)'};">${val}</div></div>`;
+  const tile=(lbl,val,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 8px;text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${col||'var(--text)'};">${val}</div></div>`;
   box.innerHTML=`
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin-bottom:10px;">
       ${tile('Máx. 52s',cs+N(Math.round(t.hi52)),'#dc2626')}
@@ -11289,7 +11468,7 @@ function renderReturnStats(closes,times){
   if(!s){ box.innerHTML='<span style="color:var(--muted);">Histórico insuficiente para estas estadísticas.</span>'; return; }
   const pf=v=>v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%';
   const pc=v=>v==null?'var(--muted)':v>=0?'#16a34a':'#dc2626';
-  const tile=(lbl,val,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 8px;text-align:center;"><div style="font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${col||'var(--text)'};">${val}</div></div>`;
+  const tile=(lbl,val,col)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 8px;text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${lbl}</div><div style="font-size:14px;font-weight:700;color:${col||'var(--text)'};">${val}</div></div>`;
   box.innerHTML=`
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin-bottom:8px;">
       ${tile('Rent. 1 año',pf(s.ret1),pc(s.ret1))}
@@ -11345,17 +11524,17 @@ function renderSeasonality(closes,times){
       ${best?`Mes históricamente más fuerte: <b style="color:#16a34a;">${_MESES[best.m]} (${best.avg>=0?'+':''}${best.avg.toFixed(1)}%)</b>`:''}
       ${worst?` · Mes históricamente más débil: <b style="color:#dc2626;">${_MESES[worst.m]} (${worst.avg>=0?'+':''}${worst.avg.toFixed(1)}%)</b>`:''}
        — retorno medio mensual sobre ${s.table.length} años de histórico.</div>
-    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:9.5px;min-width:520px;">
-      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:4px 6px;color:var(--muted);border-bottom:2px solid var(--border);">Año</th>${_MESES.map(m=>`<th style="text-align:center;padding:4px 3px;color:var(--muted);border-bottom:2px solid var(--border);">${m}</th>`).join('')}</tr></thead>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:620px;">
+      <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:5px 7px;color:var(--muted);border-bottom:2px solid var(--border);">Año</th>${_MESES.map(m=>`<th style="text-align:center;padding:5px 4px;color:var(--muted);border-bottom:2px solid var(--border);">${m}</th>`).join('')}</tr></thead>
       <tbody>
-        <tr style="background:${_dm()?'#161b27':'#fafaf9'};"><td style="padding:4px 6px;font-weight:700;color:var(--muted);">Aciertos</td>${s.monthStats.map(m=>`<td style="text-align:center;padding:4px 3px;color:var(--muted);">${m.n?m.pos+'/'+m.n:'—'}</td>`).join('')}</tr>
-        ${s.table.map(row=>`<tr style="border-top:1px solid var(--border);"><td style="padding:4px 6px;font-weight:700;color:var(--text);">${row.year}</td>${row.months.map(v=>`<td style="text-align:center;padding:4px 3px;font-weight:600;color:${v==null?'var(--muted)':v>=0?'#16a34a':'#dc2626'};">${v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%'}</td>`).join('')}</tr>`).join('')}
+        <tr style="background:${_dm()?'#161b27':'#fafaf9'};"><td style="padding:5px 7px;font-weight:700;color:var(--muted);">Aciertos</td>${s.monthStats.map(m=>`<td style="text-align:center;padding:5px 4px;color:var(--muted);">${m.n?m.pos+'/'+m.n:'—'}</td>`).join('')}</tr>
+        ${s.table.map(row=>`<tr style="border-top:1px solid var(--border);"><td style="padding:5px 7px;font-weight:700;color:var(--text);">${row.year}</td>${row.months.map(v=>`<td style="text-align:center;padding:5px 4px;font-weight:600;color:${v==null?'var(--muted)':v>=0?'#16a34a':'#dc2626'};">${v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%'}</td>`).join('')}</tr>`).join('')}
       </tbody>
     </table></div>`;
   const cv=document.getElementById('c-season'); if(!cv) return;
   const gc='rgba(0,0,0,0.06)',tc='#9a958e';
   charts.season=new Chart(cv,{type:'bar',data:{labels:_MESES,datasets:[{data:s.monthStats.map(m=>m.avg!=null?+m.avg.toFixed(1):0),backgroundColor:s.monthStats.map(m=>m.avg>=0?'#16a34a':'#dc2626'),borderRadius:4}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:9}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:9},callback:v=>v+'%'}}}}});
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v+'%'}}}}});
 }
 
 // Descarga precio/%diario/%semanal de una empresa y actualiza su fila. Devuelve si el %diario o
