@@ -7910,6 +7910,7 @@ function renderMercat(){
   renderMercatTrends();
   fetchFearGreed();
   renderMercatBreadth(); // trae el histórico de sectores y, con él ya cargado, pinta Movers (sin petición propia)
+  _mercatPrefetchForceCompanies(); // en paralelo con Amplitud, no después — ver comentario en la función
 }
 
 // Caché en localStorage (TTL) para las peticiones de histórico de Mercado: sin esto, cada carga de
@@ -7979,9 +7980,21 @@ async function _tdFetchHist(ticker,outputsize){
 // relativos), aunque el nivel absoluto que devuelve es el precio del ETF, no el del índice en
 // puntos — por eso se marca `viaEtf` para que quien pinte un número en pantalla lo sepa.
 const _MERCAT_IDX_ETF={'^GSPC':'SPY','^NDX':'QQQ','^DJI':'DIA'};
+// Peticiones en vuelo por clave (ticker+rango): Trends, Breadth, Force y el panel de líderes de
+// sector pueden pedir el mismo ticker casi a la vez (p.ej. una empresa de tu cartera que también
+// es líder de su sector, o los 3 índices al abrir Mercado) — sin esto cada uno lanzaba su propia
+// cascada de proxies CORS para el mismo dato, duplicando peticiones sobre los mismos proxies
+// gratuitos y compitiendo consigo mismos por la misma cuota.
+let _mercatFetchInFlight={};
 async function _mercatFetchHist(ticker,range){
   const key='h_'+ticker+'_'+range;
   const cached=_mercatCacheGet(key,_MERCAT_TTL_HIST); if(cached) return cached;
+  if(_mercatFetchInFlight[key]) return _mercatFetchInFlight[key];
+  const p=_mercatFetchHistOnce(ticker,range,key);
+  _mercatFetchInFlight[key]=p;
+  try{ return await p; } finally { delete _mercatFetchInFlight[key]; }
+}
+async function _mercatFetchHistOnce(ticker,range,key){
   const outputsize=range==='6mo'?130:range==='2y'?520:260;
   const isIdx=ticker.startsWith('^'); // los índices no los cubre el plan gratis de Twelve Data, solo su ETF de respaldo
   const etfTicker=_MERCAT_IDX_ETF[ticker];
@@ -8301,6 +8314,22 @@ async function renderMercatBreadth(force){
       </div>`;
 }
 
+// Precarga (sin pintar nada) el histórico de las empresas de tu cartera que necesitará Radar de
+// fuerza, en PARALELO con Amplitud de mercado en vez de esperar a que esta termine — antes Radar
+// de fuerza no empezaba a pedir nada hasta que Amplitud resolvía sus 11 sectores, encadenando dos
+// tandas de peticiones en serie una detrás de otra. Con esto ya precargado (vía la misma caché y
+// el deduplicado en vuelo de _mercatFetchHist), cuando Radar de fuerza las pida de verdad para
+// pintarse la mayoría ya estarán listas o a punto, así que ese segundo tramo pasa a ser casi
+// instantáneo en vez de otra tanda completa de peticiones escalonadas.
+function _mercatPrefetchForceCompanies(){
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  getAllPortfolioCompanies().forEach((c,i)=>{
+    (async()=>{
+      if(!getTDKey()) await sleep(i*450);
+      await _mercatFetchHist(yfSymbolForKey(c.key),'6mo');
+    })();
+  });
+}
 // Radar de fuerza: fuerza relativa (RS) a 3 meses de los 11 sectores y de tus empresas (cartera +
 // seguimiento) frente al S&P 500 — RS simple (rentabilidad propia menos la del S&P en el mismo
 // periodo), no normalizado a escala 1-99 como IBD porque no tenemos un universo amplio de
@@ -11340,12 +11369,19 @@ function computeTechnicals(closes){
 async function renderTechnicals(){
   const box=document.getElementById('tech-box'); if(!box) return;
   const key=coKeyOf(co), sym=yfSymbolFor(key,co.ticker);
-  let hist=await fetchDailyHistory(sym,'10y');
+  // Carga progresiva: las 5 cifras de arriba (52s, medias, RSI) solo necesitan ~1 año de histórico
+  // (computeTechnicals ya solo mira los últimos 252 cierres), así que se piden primero con rango
+  // '1y' — mucho más ligero por los proxies CORS gratuitos que el '10y' que se pedía antes para
+  // todo el bloque — y se pintan en cuanto llegan. El histórico completo (10y, bastante más pesado)
+  // solo hace falta para Rentabilidad/Estacionalidad, así que se pide aparte, en segundo plano, y
+  // esas dos secciones se actualizan solas cuando esté listo sin bloquear el resto.
+  let hist=await fetchDailyHistory(sym,'1y');
+  let usedSym=sym;
   // Fallback: si la bolsa local falla, intenta el ADR del catálogo (p.ej. TSM para 2330)
   if(!hist||hist.closes.length<30){
     const cat=catalogFor(key)||catalogFor(co.ticker);
     const adr=cat&&cat.tv?cat.tv.split(':').pop():null; // "NYSE:TSM" → "TSM"
-    if(adr&&adr!==sym){ const h2=await fetchDailyHistory(adr,'10y'); if(h2&&h2.closes.length>=30) hist=h2; }
+    if(adr&&adr!==sym){ const h2=await fetchDailyHistory(adr,'1y'); if(h2&&h2.closes.length>=30){ hist=h2; usedSym=adr; } }
   }
   const box2=document.getElementById('tech-box');
   if(!box2||coKeyOf(co)!==key) return;                 // el usuario cambió de empresa/pestaña
@@ -11377,8 +11413,14 @@ async function renderTechnicals(){
       ${cross?` <b style="color:${cross[1]};">${cross[0]}</b> (${cross[2]}).`:''}
       RSI(14) en <b style="color:${rsiCol};">${t.rsi!=null?t.rsi.toFixed(0):'—'}</b> → <b style="color:${rsiCol};">${rsiTxt}</b>.
     </div>`;
-  renderReturnStats(closes,times);
-  renderSeasonality(closes,times);
+  // Rentabilidad/Estacionalidad necesitan varios años: se piden aparte (más pesado) y se pintan
+  // solas al llegar; si falla, se quedan con lo del 1y ya cargado arriba en vez de con nada.
+  fetchDailyHistory(usedSym,'10y').then(full=>{
+    if(coKeyOf(co)!==key||!document.getElementById('tech-box')) return; // cambió de empresa/pestaña mientras tanto
+    const h=(full&&full.closes.length>=30)?full:hist;
+    renderReturnStats(h.closes,h.times);
+    renderSeasonality(h.closes,h.times);
+  });
 }
 
 function _clearExtendedTech(){
