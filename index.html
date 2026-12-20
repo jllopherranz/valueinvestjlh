@@ -323,10 +323,21 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
 .dash-drive-btn:hover{background:#eff6ff;color:#2563eb;border-color:#bfdbfe;}
 .dark .dash-drive-btn:hover{background:#0c1832;color:#7ab4f5;border-color:#1e3a6e;}
 /* ── VIX BAR ── */
-.vix-bar-mini{height:6px;border-radius:3px;background:linear-gradient(90deg,#16a34a 0%,#16a34a 30%,#d97706 30%,#d97706 55%,#dc2626 55%,#dc2626 100%);position:relative;width:60px;margin:3px auto 0;}
+/* Tramos alineados con updateDashMktTile(): calma menor que 15 (0-10%) · normal 15-20 (10-20%) ·
+   tensión 20-30 (20-40%) · pánico mayor que 30 (40-100%), sobre la escala (vix-10)/50 usada por el marcador. */
+.vix-bar-mini{height:6px;border-radius:3px;background:linear-gradient(90deg,#16a34a 0%,#16a34a 10%,#eab308 10%,#eab308 20%,#f59e0b 20%,#f59e0b 40%,#dc2626 40%,#dc2626 100%);position:relative;width:60px;margin:3px auto 0;}
 .vix-needle{position:absolute;top:-4px;width:3px;height:14px;background:var(--surface);border-radius:2px;transform:translateX(-50%);}
+/* Versión compacta del marcador VIX para la casilla del ticker (ancho/alto más pequeños para no
+   aumentar la altura fija de .mkt-bar, sobre todo en móvil). */
+.mkt-vix-bar{height:5px;border-radius:2.5px;width:42px;margin:3px auto 0;background:linear-gradient(90deg,#16a34a 0%,#16a34a 10%,#eab308 10%,#eab308 20%,#f59e0b 20%,#f59e0b 40%,#dc2626 40%,#dc2626 100%);position:relative;}
+.mkt-vix-needle{position:absolute;top:-2.5px;width:2px;height:10px;background:var(--surface);border:1px solid var(--text);border-radius:1px;transform:translateX(-50%);}
 .fg-bar-mini{height:6px;border-radius:3px;background:linear-gradient(90deg,#dc2626 0%,#dc2626 25%,#d97706 25%,#d97706 45%,#eab308 45%,#eab308 55%,#65a30d 55%,#65a30d 75%,#16a34a 75%,#16a34a 100%);position:relative;width:60px;margin:3px auto 0;}
 .fg-needle{position:absolute;top:-4px;width:3px;height:14px;background:var(--surface);border-radius:2px;transform:translateX(-50%);}
+/* Velocímetro (semicírculo) compacto para Sentimiento en la casilla del ticker — aguja de
+   rojo (miedo) a verde (codicia), pivote en el centro inferior. */
+.mkt-fg-gauge{width:36px;height:18px;margin:3px auto 0;position:relative;border-radius:36px 36px 0 0;overflow:hidden;background:conic-gradient(from 270deg at 50% 100%,#dc2626 0deg,#f59e0b 45deg,#eab308 90deg,#84cc16 135deg,#16a34a 180deg,transparent 180deg);}
+.mkt-fg-needle{position:absolute;left:50%;bottom:0;width:2px;height:16px;background:var(--text);border-radius:1px;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);}
+.mkt-fg-pivot{position:absolute;left:50%;bottom:-2px;width:4px;height:4px;border-radius:50%;background:var(--text);transform:translateX(-50%);}
 /* ── EVENTS ── */
 .ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 @media(max-width:900px){.ev-grid{grid-template-columns:1fr;}}
@@ -919,11 +930,13 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
       <div class="mkt-item"><div class="mkt-name">Dow Jones</div><div class="mkt-val" id="dm-dow">—</div><div class="mkt-chg" id="dc-dow">—</div></div>
       <div class="mkt-item">
         <div class="mkt-name">VIX <span id="vix-lbl" style="font-size:7px;padding:1px 3px;border-radius:3px;background:rgba(128,128,128,.2);"></span></div>
-        <div class="mkt-val" id="dm-vix">—</div>
+        <div class="mkt-val"><span id="dm-vix">—</span><span id="vix-arrow" style="font-size:10px;margin-left:2px;"></span></div>
+        <div class="mkt-vix-bar"><span class="mkt-vix-needle" id="vix-needle"></span></div>
       </div>
       <div class="mkt-item">
         <div class="mkt-name">Sentimiento <span id="fg-lbl" style="font-size:7px;padding:1px 3px;border-radius:3px;background:rgba(128,128,128,.2);"></span></div>
         <div class="mkt-val" id="dm-fg">—</div>
+        <div class="mkt-fg-gauge"><span class="mkt-fg-needle" id="fg-gauge-needle"></span><span class="mkt-fg-pivot"></span></div>
       </div>
       <div class="mkt-item"><div class="mkt-name">Bitcoin</div><div class="mkt-val" id="dm-btc">—</div><div class="mkt-chg" id="dc-btc">—</div></div>
       <div class="mkt-item"><div class="mkt-name">Oro</div><div class="mkt-val" id="dm-gold">—</div><div class="mkt-chg" id="dc-gold">—</div></div>
@@ -9596,14 +9609,17 @@ async function fetchFearGreed(){
   _renderFearGreed(score,rating,false);
 }
 function _renderFearGreed(score,rating,stale){
-  const pairs=[['dm-fg','fg-lbl','fg-needle'],['mercat-fg-val','mercat-fg-lbl','mercat-fg-needle']];
+  // Casilla del ticker: velocímetro (semicírculo), aguja por rotación de -90° (miedo) a +90° (codicia)
+  const valEl=document.getElementById('dm-fg'),lblEl=document.getElementById('fg-lbl'),gaugeNeedle=document.getElementById('fg-gauge-needle');
+  if(valEl){ valEl.textContent=score; valEl.style.opacity=stale?'.5':''; valEl.title=stale?'Último valor conocido — no se ha podido actualizar ahora':''; }
+  if(lblEl) lblEl.textContent=FG_RATING_ES[rating]||rating;
+  if(gaugeNeedle){ const deg=Math.min(100,Math.max(0,score))/100*180-90; gaugeNeedle.style.transform='translateX(-50%) rotate('+deg+'deg)'; }
+  // Tarjeta "Sentimiento del mercado" (análisis): barra plana ya existente, sin cambios
   const pos=Math.min(96,Math.max(4,score));
-  pairs.forEach(([vId,lId,nId])=>{
-    const valEl=document.getElementById(vId),lblEl=document.getElementById(lId),needle=document.getElementById(nId);
-    if(valEl){ valEl.textContent=score; valEl.style.opacity=stale?'.5':''; valEl.title=stale?'Último valor conocido — no se ha podido actualizar ahora':''; }
-    if(lblEl) lblEl.textContent=FG_RATING_ES[rating]||rating;
-    if(needle) needle.style.left=pos+'%';
-  });
+  const mVal=document.getElementById('mercat-fg-val'),mLbl=document.getElementById('mercat-fg-lbl'),mNeedle=document.getElementById('mercat-fg-needle');
+  if(mVal){ mVal.textContent=score; mVal.style.opacity=stale?'.5':''; mVal.title=stale?'Último valor conocido — no se ha podido actualizar ahora':''; }
+  if(mLbl) mLbl.textContent=FG_RATING_ES[rating]||rating;
+  if(mNeedle) mNeedle.style.left=pos+'%';
 }
 
 // ── Euríbor 12M (BCE) — índice de referencia de las hipotecas en España ──
@@ -9678,13 +9694,19 @@ function updateDashMktTile(id,price,pct,change,stale){
     cEl.style.opacity=stale?'.5':'';
   }
   if(id==='vix'){
-    const vixReal=price; // VXX no es exactamente VIX pero es buen proxy
+    const vixReal=price;
     const lbl=document.getElementById('vix-lbl');
-    if(lbl){lbl.textContent=vixReal<15?'Calma':vixReal<20?'Normal':vixReal<30?'Alerta':'Pánico';}
+    if(lbl){lbl.textContent=vixReal<15?'Calma':vixReal<20?'Normal':vixReal<30?'Tensión':'Pánico';}
     const needle=document.getElementById('vix-needle');
-    if(needle){const pct2=Math.min(96,Math.max(4,(vixReal-10)/50*100));needle.style.left=pct2+'%';}
-    // Actualizar indicador macro lateral
-    const mi=document.getElementById('m-vix')||document.createElement('span');
+    if(needle){const pct2=Math.min(96,Math.max(4,(vixReal-10)/50*100));needle.style.left=pct2+'%';needle.style.opacity=stale?'.5':'';}
+    // Flecha de subida/bajada respecto al cierre de ayer (pct ya es la variación diaria de Yahoo).
+    // Un VIX que sube es más miedo (rojo); que baja, más calma (verde) — lo contrario que en bolsa.
+    const arrow=document.getElementById('vix-arrow');
+    if(arrow&&pct!=null&&isFinite(pct)){
+      if(Math.abs(pct)<0.05){ arrow.textContent=''; }
+      else{ arrow.textContent=pct>0?'▲':'▼'; arrow.style.color=pct>0?'var(--red)':'var(--green)'; }
+      arrow.style.opacity=stale?'.5':'';
+    }
   }
   // Actualizar indicadores macro laterales
   if(id==='tnote'&&document.getElementById('mi-tnote')) document.getElementById('mi-tnote').textContent=price.toFixed(2)+'%';
