@@ -9217,6 +9217,11 @@ const NEWS_ALIASES={
 };
 // Recopilatorios de mercado / listas → NO son noticia directa de la compañía
 const NEWS_BLOCK=/(stocks? to (watch|buy|sell)|best stocks|top \d+ stocks|stocks? that|market wrap|premarket|pre-market|after hours|movers|trending tickers|dow jones|s&p 500|nasdaq (today|closes|futures)|futures (rise|fall|mixed|edge)|jim cramer|analyst (ratings|roundup)|things to know|here'?s what|magnificent seven|7 stocks|cup of joe|stock market today)/i;
+// Columnas de opinión/especulación de inversor ("¿es hora de comprar?", "¿vender o mantener?"):
+// mencionan mucho la empresa (pasan el filtro de relevancia) pero no cuentan ningún hecho nuevo,
+// solo invitan a hacer clic — se penalizan en vez de bloquearse del todo, por si además cubren un
+// evento real (ver scoreNews: la suma con NEWS_EVENTS puede compensarlo si de verdad lo amerita).
+const NEWS_OPINION=/\b(is (it|this|now) (the |a )?(right |good |best )?time to (buy|sell)|should (you|investors) (buy|sell|invest|hold|take profits?)|buy[, ]?(or)? (sell|take profits?|hold)\??\s*$|better buy\b|\bis\b.{0,25}\ba buy\b|a buy (right now|today)|should you consider|could (make|turn) you a millionaire|^opinion:|\bop-ed\b|here'?s why.{0,35}(should|shouldn'?t|is a buy)|is it worth buying|worth buying (now|today)|\d+ reasons? to (buy|sell)|why .{0,20}(could|might|should) (soar|surge|plunge|crash))/i;
 function newsAliasesFor(co){
   if(NEWS_ALIASES[co.key]) return NEWS_ALIASES[co.key];
   // empresa importada sin alias fijo: usa palabras del nombre (>3 letras) + ticker
@@ -9252,7 +9257,7 @@ function isPaywalled(n){
 const NEWS_EVENTS=[
   {re:/\b(q[1-4]\b|quarter|quarterly|earnings|results|eps|revenue|beat|beats|misses?|topped|profit)\b/i,w:30},
   {re:/\b(guidance|forecast|outlook|raises?|lifts?|cuts? (its )?(guidance|forecast|outlook)|lowered)\b/i,w:28},
-  {re:/\b(acqui|merger|takeover|to buy|buys|acquires?|deal to buy|stake in)\b/i,w:30},
+  {re:/\b(acquisition|acquir(e|es|ed|ing)|merger|takeover|buyout|deal to (buy|acquire)|stake in)\b/i,w:30}, // no "to buy"/"buys" sueltos: coincidían con titulares de opinión ("time to buy", "reasons to buy")
   {re:/\b(dividend)\b/i,w:22},
   {re:/\b(buyback|repurchase|share ?repurchase)\b/i,w:22},
   {re:/\b(ceo|cfo|coo|chief executive|chairman|steps down|resigns?|resignation|appoints?|names? .{0,20}(ceo|cfo)|successor)\b/i,w:24},
@@ -9290,6 +9295,7 @@ function scoreNews(n,own,others){
   score-=otherHits*15;                                     // aparece dentro de una lista
   if(otherHits>mentions) return -999;                      // el tema principal es otra empresa
   if(NEWS_BLOCK.test(head)) score-=40;                     // recopilatorio / mercado general
+  if(NEWS_OPINION.test(head)) score-=35;                   // opinión/especulación de inversor, no un hecho nuevo
   const rel=(n.related||'').split(',').filter(Boolean).length;
   if(rel>=4) score-=12;                                    // etiquetada con muchos tickers → lista
   NEWS_EVENTS.forEach(ev=>{ if(ev.re.test(head)) score+=ev.w; else if(ev.re.test(sum)) score+=ev.w*0.5; });
@@ -11069,17 +11075,31 @@ function renderTodayPanel(rows){
   // ordenando por relevancia (el mismo score de scoreNews, no por fecha) y con un tope bajo —
   // así sale "lo más importante de los últimos días", no un titular suelto de cada empresa.
   const NEWS_DESTACADAS_H=96;
+  // Umbral propio, más alto que MIN_NEWS_SCORE (12, el de "Noticias del mercado"): una columna de
+  // opinión ("¿es hora de comprar?") menciona mucho la empresa y pasa ese filtro general, pero no
+  // cuenta ningún hecho nuevo — no debe ocupar un hueco "destacado" aunque sea lo único que haya
+  // de esa empresa esta semana. Por debajo de esto, mejor dejar a esa empresa sin hueco aquí (sigue
+  // visible en "Noticias del mercado") que rellenar con ruido.
+  const NEWS_DESTACADAS_MIN_SCORE=40;
   const _nHrs=c=>c.n.datetime?(Date.now()-c.n.datetime*1000)/3600000:1e9;
   // Reserva de hasta 18 candidatas (se muestran como mucho 6): antes, si el titular nº1 o 2 por
   // relevancia no tenía traducción en caché todavía, la tarjeta lo mostraba en inglés como
   // respaldo. Ahora se descarta y se rellena con el siguiente de la reserva, para no perder
   // noticias importantes solo porque su traducción tarde o falle.
+  // Como mucho 1 titular por empresa: antes se cogían las mejores puntuadas de TODO el pool sin
+  // mirar la empresa, así que una con varios titulares importantes (o varias columnas de opinión
+  // sobre el mismo valor) podía ocupar 3-4 de los 6 huecos y dejar fuera a otras de tu cartera.
   const newsPool=(typeof _dashAllNews!=='undefined'?_dashAllNews:[])
-    .flatMap(g=>g.items.map(c=>({co:g.co,n:c.n,impact:c.impact,score:c.score})))
-    .filter(c=>_nHrs(c)<=NEWS_DESTACADAS_H)
+    .map(g=>({co:g.co,items:g.items.filter(c=>_nHrs(c)<=NEWS_DESTACADAS_H&&c.score>=NEWS_DESTACADAS_MIN_SCORE)
+      .sort((a,b)=>(b.score||0)-(a.score||0)||(b.n.datetime||0)-(a.n.datetime||0))}))
+    .filter(g=>g.items.length);
+  // De cada empresa, su titular más relevante que ya tengamos traducido (si el nº1 aún no lo
+  // está, se prueba con el siguiente de esa misma empresa antes de renunciar a su hueco).
+  const newsToday=newsPool
+    .map(g=>{const c=g.items.find(c=>trCache[c.n.headline]); return c?{co:g.co,n:c.n,impact:c.impact,score:c.score}:null;})
+    .filter(Boolean)
     .sort((a,b)=>(b.score||0)-(a.score||0)||(b.n.datetime||0)-(a.n.datetime||0))
-    .slice(0,18);
-  const newsToday=newsPool.filter(c=>trCache[c.n.headline]).slice(0,6);
+    .slice(0,6);
   const dLblShort=d=>{const diff=Math.ceil((d-now)/86400000);return diff<=0?'HOY':diff===1?'mañana':'en '+diff+'d';};
   const IMPACT_COL={pos:'var(--green)',neg:'var(--red)',neu:'var(--muted)'};
   // Igual que Caídas/Subidas: plegable con toggleSec, por si no quieres verlas siempre — pero
