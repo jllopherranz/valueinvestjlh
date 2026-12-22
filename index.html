@@ -11130,6 +11130,9 @@ function renderTodayPanel(rows){
     .sort((a,b)=>(b.score||0)-(a.score||0)||(b.n.datetime||0)-(a.n.datetime||0))
     .slice(0,6);
   const dLblShort=d=>{const diff=Math.ceil((d-now)/86400000);return diff<=0?'HOY':diff===1?'mañana':'en '+diff+'d';};
+  // Antigüedad de la noticia (pasado): "hoy"/"ayer"/"hace Nd" a partir de las horas ya calculadas
+  // por _nHrs — así se ve de un vistazo si "lo más relevante" es de hoy o de hace casi 4 días.
+  const newsAgeLbl=hrs=>{const d=Math.floor(hrs/24);return d<1?'hoy':d===1?'ayer':'hace '+d+'d';};
   const IMPACT_COL={pos:'var(--green)',neg:'var(--red)',neu:'var(--muted)'};
   // Igual que Caídas/Subidas: plegable con toggleSec, por si no quieres verlas siempre — pero
   // aquí sí suele haber contenido útil, así que arrancan ABIERTAS por defecto (defOpen=true).
@@ -11152,7 +11155,8 @@ function renderTodayPanel(rows){
     const head=trCache[c.n.headline];
     return `<a class="today-news-item" href="${c.n.url||'#'}" target="_blank" rel="noopener">
       <span class="today-nh-head"><span class="today-k" style="color:${c.co.color};">${c.co.key}</span>
-      <span class="today-n" style="flex:0;white-space:nowrap;" title="${c.co.name}">${shortCoName(c.co.name)}</span></span>
+      <span class="today-n" style="flex:0;white-space:nowrap;" title="${c.co.name}">${shortCoName(c.co.name)}</span>
+      <span style="flex:0;white-space:nowrap;margin-left:auto;font-size:10px;color:var(--muted);">${newsAgeLbl(_nHrs(c))}</span></span>
       <span class="today-nh" style="color:${IMPACT_COL[c.impact]||'var(--muted)'};">${head}</span></a>`;
   };
   const newsEmptyHtml=newsPool.length?'<div class="today-empty">Traduciendo…</div>':'<div class="today-empty">Nada destacado por ahora.</div>';
