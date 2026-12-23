@@ -8657,6 +8657,7 @@ const _GAAP={
   epsD:['EarningsPerShareDiluted'],
   epsB:['EarningsPerShareBasic','EarningsPerShareBasicAndDiluted'],
   da:['DepreciationDepletionAndAmortization','DepreciationAmortizationAndAccretionNet','DepreciationAndAmortization'],
+  grossProfit:['GrossProfit'],
   cfo:['NetCashProvidedByUsedInOperatingActivities','NetCashProvidedByUsedInOperatingActivitiesContinuingOperations'],
   capex:['PaymentsToAcquirePropertyPlantAndEquipment','PaymentsToAcquireProductiveAssets','PaymentsForCapitalImprovements'],
   // LongTermLoansPayable/LoansPayableCurrent: así etiquetan su deuda las fintechs/prestamistas
@@ -8705,11 +8706,12 @@ async function buildImportFromFinancials(rows,e){
     return (bestI>=0&&bestDiff<=10*86400)?hist.closes[bestI]:null; // tolerancia ~10 días (fines de semana/festivos)
   };
   const years=[],sales=[],ebit=[],ebitda=[],netIncome=[],fcf=[],eps=[],fcfps=[],roic=[],ebitdaM=[],ebitM=[],fcfM=[],netDebt=[],sharesArr=[];
-  const capexArr=[],cfoArr=[],totalDebtArr=[],cashArr=[],taxRateArr=[],hPER=[],hEvF=[],hEvEbitda=[],hEvEbit=[];
+  const capexArr=[],cfoArr=[],totalDebtArr=[],cashArr=[],taxRateArr=[],gpArr=[],hPER=[],hEvF=[],hEvEbitda=[],hEvEbit=[];
   for(const yr of annual){
     const ic=yr.report&&yr.report.ic, bs=yr.report&&yr.report.bs, cf=yr.report&&yr.report.cf;
     const rev=_conceptVal(ic,_GAAP.revenue); if(rev==null) continue;
     const op=_conceptVal(ic,_GAAP.ebit), ni=_conceptVal(ic,_GAAP.netIncome);
+    const gp=_conceptVal(ic,_GAAP.grossProfit);
     const da=_conceptVal(cf,_GAAP.da)||0, cfo=_conceptVal(cf,_GAAP.cfo), capex=_conceptVal(cf,_GAAP.capex)||0;
     const ltd=_conceptVal(bs,_GAAP.ltDebt)||0, cud=_conceptVal(bs,_GAAP.curDebt)||0, cash=_conceptVal(bs,_GAAP.cash)||0, eq=_conceptVal(bs,_GAAP.equity)||0;
     // Tipo impositivo real del año (mismo patrón que autoISDFromFinancials), en vez de un 21% fijo para toda empresa/año
@@ -8733,6 +8735,7 @@ async function buildImportFromFinancials(rows,e){
     // alimentan capexIntensity()/el Moat, que si no los recibe marca esos criterios "sin evaluar".
     capexArr.push(+(Math.abs(capex)/M).toFixed(1)); cfoArr.push(cfo!=null?+(cfo/M).toFixed(1):null);
     totalDebtArr.push(+((ltd+cud)/M).toFixed(1)); cashArr.push(+(cash/M).toFixed(1));
+    gpArr.push(gp!=null?+(gp/M).toFixed(0):null);
     const trReal=(pti!=null&&pti>0&&txp!=null)?(txp/pti*100):null;
     const trUse=(trReal!=null&&trReal>=5&&trReal<=40)?trReal:21;
     taxRateArr.push(trReal!=null?+trReal.toFixed(1):null);
@@ -8791,7 +8794,7 @@ async function buildImportFromFinancials(rows,e){
     years:padY(years),sales:pad10(sales,0),ebit:pad10(ebit,0),ebitda:pad10(ebitda,0),netIncome:pad10(netIncome,0),
     fcf:pad10(fcf,0),eps:pad10(eps,0),fcfps:pad10(fcfps,0),roic:padRatio10(roic,r0(roic)),
     ebitdaM:padRatio10(ebitdaM,r0(ebitdaM)),ebitM:padRatio10(ebitM,r0(ebitM)),fcfM:padRatio10(fcfM,r0(fcfM)),netDebt:pad10(netDebt,0),
-    capex:padNull10(capexArr),cfo:padNull10(cfoArr),totalDebt:padNull10(totalDebtArr),cashEq:padNull10(cashArr),taxRate:padNull10(taxRateArr),
+    capex:padNull10(capexArr),cfo:padNull10(cfoArr),totalDebt:padNull10(totalDebtArr),cashEq:padNull10(cashArr),taxRate:padNull10(taxRateArr),grossProfit:padNull10(gpArr),
     pY,pS,pEB:[],pF:[],pEPS:[],pND:[],
     medPER:clamp(m.peTTM,5,50), medEvEbitda:clamp(m.evEbitdaTTM,5,40),
     medEvFcf:clamp(m.evEbitdaTTM?m.evEbitdaTTM*1.2:null,5,55), medEvEbit:clamp(m.evEbitdaTTM?m.evEbitdaTTM*1.1:null,5,45),
