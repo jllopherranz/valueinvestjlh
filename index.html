@@ -6274,7 +6274,7 @@ function rResumen(){
             <div style="font-size:10px;color:var(--muted);">vs objetivo EV/FCF próx. año ${curSymG()}${N(vd.fairBase)}</div>
           </div>
           <!-- NOTA: valoración solo por EV/FCF con tu múltiplo + diferencia % -->
-          <div style="font-size:10px;color:var(--sub);background:rgba(255,255,255,.7);border:1px solid ${vd.verdictColor}25;border-radius:7px;padding:6px 9px;margin-bottom:8px;line-height:1.6;">
+          <div style="font-size:10px;color:var(--sub);background:${_dm()?'rgba(255,255,255,.08)':'rgba(255,255,255,.7)'};border:1px solid ${vd.verdictColor}25;border-radius:7px;padding:6px 9px;margin-bottom:8px;line-height:1.6;">
             📐 Valoración <strong>solo por EV/FCF</strong> con tu múltiplo objetivo
             <strong style="color:#b45309;">${gmEvf}x</strong>.
             ${multVsMed!=null?`Es <strong style="color:${multVsMed<0?'#16a34a':'#dc2626'};">${multVsMed>=0?'+':''}${multVsMed}%</strong> vs mediana 5Y (${Math.round(medEvFcf)}x)`:''}${multVsCur!=null?` · <strong style="color:${multVsCur<0?'#16a34a':'#dc2626'};">${multVsCur>=0?'+':''}${multVsCur}%</strong> vs múltiplo actual (${evfcfCurrent}x)`:''}.
@@ -6641,10 +6641,10 @@ function rValoracion(){
   // Multi-scenario: percentiles del histórico de cada empresa (igual que en Múltiplos objetivo)
   const _sm=scenarioMults();
   const scenarios=[
-    {key:'opt',l:'🐂 Optimista',evf:_sm.opt.evf,c:'#16a34a',bg:'#f0fdf4'},
-    {key:'base',l:'⚖️ Base',evf:_sm.base.evf,c:'#2563eb',bg:'#eff6ff'},
-    {key:'cons',l:'🐻 Conservador',evf:_sm.cons.evf,c:'#d97706',bg:'#fffbeb'},
-    {key:'pes',l:'😱 Pesimista',evf:_sm.pes.evf,c:'#dc2626',bg:'#fef2f2'},
+    {key:'opt',l:'🐂 Optimista',evf:_sm.opt.evf,c:'#16a34a',bg:_dm()?'#0d2117':'#f0fdf4'},
+    {key:'base',l:'⚖️ Base',evf:_sm.base.evf,c:'#2563eb',bg:_dm()?'#0c1832':'#eff6ff'},
+    {key:'cons',l:'🐻 Conservador',evf:_sm.cons.evf,c:'#d97706',bg:_dm()?'#1a1200':'#fffbeb'},
+    {key:'pes',l:'😱 Pesimista',evf:_sm.pes.evf,c:'#dc2626',bg:_dm()?'#200a0a':'#fef2f2'},
   ];
   const bps=[Math.round(price*0.6),Math.round(price*0.7),Math.round(price*0.8),Math.round(price*0.9),Math.round(price),Math.round(price*1.1),Math.round(price*1.2)];
   const realPrice=_livePrice||_lastKnownPrice(coKeyOf(co))||co.price; // live, si no el último conocido, si no DB
@@ -6801,7 +6801,7 @@ function rValoracion(){
         // Use IS model FCF instead for more accurate projection
         const tgts=isM.map(m=>Math.round((m.fcf*sc.evf-m.nd)/m.sh));
         const c5=((Math.pow(Math.max(tgts[4],1)/Math.max(price,1),0.2)-1)*100);
-        return`<tr style="background:${sc.bg};"><td style="padding:6px 10px;font-weight:700;color:${sc.c};border-left:4px solid ${sc.c};">${sc.l}</td><td style="text-align:center;padding:5px 6px;font-weight:700;color:${sc.c};">${sc.evf}x</td>${tgts.map((v,i)=>{const up=(v-price)/price*100;return`<td style="text-align:center;padding:5px 4px;"><div style="font-size:12px;font-weight:700;color:${up>15?'#16a34a':up>0?'#2563eb':up>-15?'#d97706':'#dc2626'};">${curSymG()}${N(v)}</div><div style="font-size:9px;color:${up>=0?'#16a34a':'#dc2626'};">${up>=0?'+':''}${up.toFixed(0)}%</div></td>`;}).join('')}<td style="text-align:center;padding:5px 8px;font-weight:600;color:${c5>15?'#16a34a':c5>10?'#d97706':'#dc2626'};background:rgba(255,255,255,.5);">${c5>0?'+':''}${c5.toFixed(1)}%</td></tr>`;
+        return`<tr style="background:${sc.bg};"><td style="padding:6px 10px;font-weight:700;color:${sc.c};border-left:4px solid ${sc.c};">${sc.l}</td><td style="text-align:center;padding:5px 6px;font-weight:700;color:${sc.c};">${sc.evf}x</td>${tgts.map((v,i)=>{const up=(v-price)/price*100;return`<td style="text-align:center;padding:5px 4px;"><div style="font-size:12px;font-weight:700;color:${up>15?'#16a34a':up>0?'#2563eb':up>-15?'#d97706':'#dc2626'};">${curSymG()}${N(v)}</div><div style="font-size:9px;color:${up>=0?'#16a34a':'#dc2626'};">${up>=0?'+':''}${up.toFixed(0)}%</div></td>`;}).join('')}<td style="text-align:center;padding:5px 8px;font-weight:600;color:${c5>15?'#16a34a':c5>10?'#d97706':'#dc2626'};background:${_dm()?'rgba(0,0,0,.25)':'rgba(255,255,255,.5)'};">${c5>0?'+':''}${c5.toFixed(1)}%</td></tr>`;
       }).join('')}</tbody>
     </table></div>
   </div>
@@ -7046,7 +7046,7 @@ async function _fetchLiveComp(ticker){
 function _compValLabel(per,curPer,curTicker){
   if(per==null||curPer==null) return{t:'—',c:'var(--muted)'};
   const d=(per-curPer)/curPer;
-  return d>0.05?{t:`Más car@ que ${curTicker}`,c:'#dc2626'}:d<-0.05?{t:`Más barat@ que ${curTicker}`,c:'#16a34a'}:{t:`Similar a ${curTicker}`,c:'#d97706'};
+  return d>0.05?{t:`Más caro que ${curTicker}`,c:'#dc2626'}:d<-0.05?{t:`Más barato que ${curTicker}`,c:'#16a34a'}:{t:`Similar a ${curTicker}`,c:'#d97706'};
 }
 async function renderCompRival(){
   const row=document.getElementById('comp-rival-tr'); if(!row) return;
@@ -8061,23 +8061,29 @@ function promptTDKey(){
   const k=prompt('API key GRATIS de Twelve Data para el histórico de Mercado (sectores y empresas):\n\n1) Regístrate en twelvedata.com/pricing (plan gratis, sin tarjeta)\n2) Copia tu API key del dashboard\n3) Pégala aquí:', getTDKey());
   if(k!=null){ localStorage.setItem('td_api_key',k.trim()); alert(k.trim()?'✅ Key de Twelve Data guardada.':'Key de Twelve Data borrada.'); }
 }
-let _tdQueue=Promise.resolve(), _tdLast=0;
-function _tdThrottled(fn,opts){
-  // priority:true salta la cola de rellenos en segundo plano (p.ej. %semanal de toda la cartera)
-  // y solo respeta el hueco mínimo desde la última llamada — para que una pestaña que el usuario
-  // está esperando en pantalla (Técnico) no se quede detrás de 9 empresas de la cartera.
-  if(opts&&opts.priority){
-    const wait=Math.max(0,7600-(Date.now()-_tdLast));
-    return (wait>0?new Promise(r=>setTimeout(r,wait)):Promise.resolve()).then(()=>{ _tdLast=Date.now(); return fn(); });
-  }
-  const run=_tdQueue.then(async()=>{
+let _tdJobs=[], _tdPumping=false, _tdLast=0;
+async function _tdPump(){
+  if(_tdPumping) return;
+  _tdPumping=true;
+  while(_tdJobs.length){
+    const job=_tdJobs.shift();
     const wait=Math.max(0,7600-(Date.now()-_tdLast));
     if(wait>0) await new Promise(r=>setTimeout(r,wait));
     _tdLast=Date.now();
-    return fn();
+    try{ job.resolve(await job.fn()); }catch(e){ job.reject(e); }
+  }
+  _tdPumping=false;
+}
+function _tdThrottled(fn,opts){
+  // Cola única que respeta el límite real de Twelve Data (8/min, ~7.6s de margen) para TODAS las
+  // llamadas, prioritarias o no — así nunca se disparan dos a la vez por saltarse el hueco mínimo.
+  // priority:true solo decide el ORDEN: se inserta al principio de la cola para que una pestaña que
+  // el usuario está esperando en pantalla (Técnico) no se quede detrás de 9 empresas de la cartera.
+  return new Promise((resolve,reject)=>{
+    const job={fn,resolve,reject};
+    if(opts&&opts.priority) _tdJobs.unshift(job); else _tdJobs.push(job);
+    _tdPump();
   });
-  _tdQueue=run.catch(()=>{});
-  return run;
 }
 async function _tdFetchHist(ticker,outputsize,opts){
   const key=getTDKey(); if(!key) return null;
@@ -8449,9 +8455,16 @@ async function renderMercatBreadth(force){
 // instantáneo en vez de otra tanda completa de peticiones escalonadas.
 function _mercatPrefetchForceCompanies(){
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  // Sin clave de Twelve Data, Amplitud escalona sus 11 peticiones cada 500ms (ver renderMercatBreadth)
+  // vía los mismos proxies CORS gratuitos. Si esta precarga empezase a la vez con su propio
+  // escalonado, los dos "trenes" de peticiones se solaparían en los primeros segundos y saturarían
+  // esos proxies más de lo necesario. No esperamos a que Amplitud TERMINE (eso reintroduciría las
+  // dos tandas en serie que este prefetch existe para evitar) — solo retrasamos el ARRANQUE de nuestro
+  // propio escalonado lo que tarda en despacharse el de Amplitud, para que no coincidan en el tiempo.
+  const baseDelay=getTDKey()?0:SECTOR_ETFS.length*500;
   getAllPortfolioCompanies().forEach((c,i)=>{
     (async()=>{
-      if(!getTDKey()) await sleep(i*450);
+      if(!getTDKey()) await sleep(baseDelay+i*450);
       await _mercatFetchHist(yfSymbolForKey(c.key),'6mo');
     })();
   });
