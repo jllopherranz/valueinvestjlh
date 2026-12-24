@@ -3994,12 +3994,15 @@ function sectorRefFor(c){
     const peers=Object.keys(DB).filter(k=>DB[k]!==c&&sectorBucket(k)===bucket).map(k=>DB[k])
       .filter(p=>p&&p.sales&&p.sales.length>=10&&p.roic&&p.fcfM);
     if(peers.length>=3){
+      // Mediana de CAGR/márgenes reales: arrastran muchos decimales (Math.pow de cagr()) — se
+      // redondea a 1 decimal, igual que cualquier otro % de la app, en vez de enseñar 15 cifras.
+      const r1=v=>v==null?v:+v.toFixed(1);
       const g=_median(peers.map(p=>(p.sales[4]>0&&p.sales[9]>0)?cagr(p.sales[9],p.sales[4],5):null));
       const eb=_median(peers.map(p=>p.ebitdaM?.[9])), fm=_median(peers.map(p=>p.fcfM?.[9]));
       const rc=_median(peers.map(p=>p.roic?.[9]));
       const pe=_median(peers.map(p=>p.med5PER||p.medPER)), ef=_median(peers.map(p=>p.med5EvFcf||p.medEvFcf));
-      return {cagr:g??base.cagr, ebitdaMg:eb??base.ebitdaMg, fcfMg:fm??base.fcfMg,
-              roicRef:rc??base.roicRef, pervRef:pe??base.pervRef, evfRef:ef??base.evfRef,
+      return {cagr:r1(g??base.cagr), ebitdaMg:r1(eb??base.ebitdaMg), fcfMg:r1(fm??base.fcfMg),
+              roicRef:r1(rc??base.roicRef), pervRef:r1(pe??base.pervRef), evfRef:r1(ef??base.evfRef),
               fuente:'mediana de tus '+peers.length+' empresas de '+bucket, n:peers.length};
     }
   }
