@@ -6141,10 +6141,34 @@ function rResumen(){
     </div>`:''}
 
 
+    <!-- ══ BLOQUE 4: CHECKLIST con benchmarks (movida arriba de Métricas clave) ══ -->
+    ${(!co.isFinancial&&!_sinMultiplos(co))?`
+    <div class="card" style="margin-bottom:10px;">
+      <div class="sec-fold" onclick="toggleSec('reschecklist')">
+        <div class="ctitle" style="margin:0;">Checklist rápido</div>
+        <span class="sec-chev" id="chev-reschecklist">${_secOpen('reschecklist',true)?'▲ ocultar':'▼ mostrar'}</span>
+      </div>
+      <div id="body-reschecklist" class="chk2-grid" style="display:${_secOpen('reschecklist',true)?'grid':'none'};grid-template-columns:1fr 1fr;gap:4px;margin-top:${_secOpen('reschecklist',true)?'8px':'0'};">
+        ${chkItems.map(it=>{
+          const c=it.pos?'#16a34a':'#dc2626';
+          const bg=it.pos?'#f0fdf4':'#fef2f2';
+          const bd=it.pos?'#bbf7d0':'#fecaca';
+          return`<div class="chk2" style="background:${bg};border:1px solid ${bd};">
+            <span class="chk2-icon">${it.pos?'✅':'❌'}</span>
+            <div class="chk2-text">
+              <div style="font-size:11px;font-weight:700;color:${c};">${it.title}</div>
+              <div style="font-size:10px;color:var(--sub);">${it.why}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`:''}
+
     <!-- ══ BLOQUE 2: MÉTRICAS CLAVE ══ -->
     <div class="card" style="margin-bottom:10px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+      <div class="sec-fold" onclick="toggleSec('reskpis')" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${_secOpen('reskpis',true)?'10px':'0'};flex-wrap:wrap;gap:6px;">
         <div class="ctitle" style="margin-bottom:0;">Métricas clave <span style="font-size:9px;font-weight:400;color:var(--muted);">— clic en cada métrica: qué es + su contexto en esta empresa</span></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           ${(co.isFinancial?[
              {l:'CAGR V.',v:P(cagr(co.sales[9],co.sales[0],9)),c:'#2563eb',ref:'crecimiento de ventas 10Y'},
@@ -6157,7 +6181,10 @@ function rResumen(){
              {l:'ND/EBITDA',v:(co.netDebt[9]/co.ebitda[9]).toFixed(1)+'x',c:co.netDebt[9]<0?'#16a34a':co.netDebt[9]/co.ebitda[9]<2?'#d97706':'#dc2626',ref:'<2x sano'}
           ]).map(t=>`<span title="Referencia: ${t.ref}" style="background:${t.c}15;color:${t.c};border:1px solid ${t.c}30;padding:2px 8px;border-radius:12px;font-size:9px;font-weight:700;cursor:help;">${t.l}: ${t.v}</span>`).join('')}
         </div>
+        <span class="sec-chev" id="chev-reskpis">${_secOpen('reskpis',true)?'▲ ocultar':'▼ mostrar'}</span>
+        </div>
       </div>
+      <div id="body-reskpis" style="display:${_secOpen('reskpis',true)?'block':'none'};">
       <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
         ${kpiHtml}
       </div>
@@ -6171,15 +6198,21 @@ function rResumen(){
           ].map(([k,v])=>`<span style="font-size:9px;color:var(--sub);"><b style="color:${_dm()?'#e2e8f0':'#1a1814'};">${k}:</b> ${v}</span>`).join(' · ')}
         </div>
       </div>
+      </div>
     </div>
 
     <!-- ══ BLOQUE 2b: ESTILO DE INVERSIÓN (Growth / Value / Calidad) — usa ROIC/FCF, no aplica a financieras ══ -->
     ${co.isFinancial?'':(()=>{const st=classifyStyle();const bar=(lbl,v,c,hint)=>`<div style="margin-bottom:5px;"><div style="display:flex;justify-content:space-between;font-size:8px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;"><span>${lbl}</span><span style="color:${c};">${v}/100</span></div><div style="height:6px;background:${_dm()?'#2a3a52':'#ececec'};border-radius:10px;overflow:hidden;"><div style="height:100%;width:${v}%;background:${c};border-radius:10px;"></div></div><div style="font-size:8px;color:var(--muted);margin-top:1px;">${hint}</div></div>`;
+      const stOpen=_secOpen('resestilo',true);
       return`<div class="card" style="margin-bottom:10px;border-left:4px solid ${st.color};">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+      <div class="sec-fold" onclick="toggleSec('resestilo')" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${stOpen?'8px':'0'};flex-wrap:wrap;gap:6px;">
         <div class="ctitle" style="margin-bottom:0;">Estilo de inversión <span data-tip="estilo" style="cursor:pointer;color:${st.color};font-weight:700;border:1px solid ${st.color}55;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;">i</span></div>
+        <div style="display:flex;align-items:center;gap:6px;">
         <span style="background:${st.color}15;color:${st.color};border:1.5px solid ${st.color}40;padding:3px 12px;border-radius:20px;font-size:13px;font-weight:600;">${st.icon} ${st.style}</span>
+        <span class="sec-chev" id="chev-resestilo">${stOpen?'▲ ocultar':'▼ mostrar'}</span>
+        </div>
       </div>
+      <div id="body-resestilo" style="display:${stOpen?'block':'none'};">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;">
         <div>
           ${bar('Crecimiento',st.growthScore,'#16a34a','Ventas/EPS hist. + proyectado')}
@@ -6200,6 +6233,7 @@ function rResumen(){
           {tip:'reinversion',l:'Dilución',v:st.dilution!=null?((st.dilution>0?'+':'')+st.dilution+'%'):'—',c:st.dilution==null?'#6b7280':st.dilution<=0?'#16a34a':st.dilution<=1?'#d97706':'#dc2626'},
         ].map(x=>`<span data-tip="${x.tip}" style="cursor:pointer;background:${x.c}12;color:${x.c};border:1px solid ${x.c}40;padding:2px 9px;border-radius:10px;font-size:9px;font-weight:700;">${x.l}: ${x.v} <span style="opacity:.7;">ⓘ</span></span>`).join('')}
       </div>
+      </div>
     </div>`;})()}
 
     ${(co.isFinancial||_sinMultiplos(co)) ? `
@@ -6216,6 +6250,11 @@ function rResumen(){
     <!-- ══ BLOQUE 3: VEREDICTO + BARRA PRECIO ══ -->
     <div class="card" style="margin-bottom:10px;background:${vd.verdictBg};border-color:${vd.verdictColor}60;border-width:2px;position:relative;">
       ${!_priceLive?`<div style="position:absolute;inset:0;background:rgba(255,255,255,.9);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:inherit;text-align:center;padding:10px;"><div style="font-size:24px;">⏳</div><div style="font-size:13px;font-weight:600;color:#1e3a5f;margin-top:6px;">Calculando veredicto…</div><div style="font-size:10px;color:var(--muted);margin-top:3px;">Esperando el precio en vivo para no valorar con datos desactualizados</div></div>`:''}
+      <div class="sec-fold" onclick="toggleSec('resveredicto')" style="margin-bottom:${_secOpen('resveredicto',true)?'8px':'0'};">
+        <div class="ctitle" style="margin:0;color:${vd.verdictColor};">Veredicto y valoración</div>
+        <span class="sec-chev" id="chev-resveredicto">${_secOpen('resveredicto',true)?'▲ ocultar':'▼ mostrar'}</span>
+      </div>
+      <div id="body-resveredicto" style="display:${_secOpen('resveredicto',true)?'block':'none'};">
       <div class="verdict-grid" style="display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start;">
         <div style="text-align:center;padding:6px 0;">
           <div style="font-size:9px;font-weight:700;color:${vd.verdictColor};text-transform:uppercase;letter-spacing:.09em;margin-bottom:4px;">Veredicto</div>
@@ -6287,29 +6326,16 @@ function rResumen(){
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- ══ BLOQUE 4: CHECKLIST con benchmarks ══ -->
-    <div class="card" style="margin-bottom:10px;">
-      <div class="ctitle">Checklist rápido</div>
-      <div class="chk2-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
-        ${chkItems.map(it=>{
-          const c=it.pos?'#16a34a':'#dc2626';
-          const bg=it.pos?'#f0fdf4':'#fef2f2';
-          const bd=it.pos?'#bbf7d0':'#fecaca';
-          return`<div class="chk2" style="background:${bg};border:1px solid ${bd};">
-            <span class="chk2-icon">${it.pos?'✅':'❌'}</span>
-            <div class="chk2-text">
-              <div style="font-size:11px;font-weight:700;color:${c};">${it.title}</div>
-              <div style="font-size:10px;color:var(--sub);">${it.why}</div>
-            </div>
-          </div>`;
-        }).join('')}
       </div>
     </div>
 
     <!-- ══ BLOQUE 5: TARGET A 5 AÑOS (compacto) ══ -->
     <div class="card" style="margin-bottom:10px;">
+      <div class="sec-fold" onclick="toggleSec('restarget')">
+        <div class="ctitle" style="margin:0;">Target a 5 años</div>
+        <span class="sec-chev" id="chev-restarget">${_secOpen('restarget',true)?'▲ ocultar':'▼ mostrar'}</span>
+      </div>
+      <div id="body-restarget" style="display:${_secOpen('restarget',true)?'block':'none'};margin-top:${_secOpen('restarget',true)?'8px':'0'};">
       <div style="display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;">
         <div style="text-align:center;background:#1e3a5f;border-radius:10px;padding:10px 14px;min-width:100px;">
           <div style="font-size:8px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Target 2030</div>
@@ -6323,19 +6349,25 @@ function rResumen(){
           <div style="font-size:9px;color:var(--muted);margin-top:5px;">EV/FCF ${Math.round(medEvFcf*0.82)}x · PER ${Math.round((co.med5PER||co.medPER)*0.82)}x · <a href="#" onclick="showTab('valoracion');return false;" style="color:${co.color};font-weight:700;text-decoration:none;">Ver escenarios →</a></div>
         </div>
       </div>
+      </div>
     </div>
     `}
 
     <!-- ══ BLOQUE 6: GRÁFICO COTIZACIÓN ══ -->
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:10px;">
-      <div style="padding:7px 14px;background:${_dm()?'#161b27':'#f9f8f6'};border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div class="sec-fold" onclick="toggleSec('resgrafico')" style="padding:7px 14px;background:${_dm()?'#161b27':'#f9f8f6'};border-bottom:1px solid var(--border);">
         <span style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;">${co.name} · Semanal · TradingView${tvLink?` · <span style="text-transform:none;color:var(--muted);font-weight:600;">ADR ${tvSymbol} (USD)</span>`:''}</span>
-        ${tvLink?`<a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvLink)}" target="_blank" rel="noopener" style="font-size:9px;font-weight:700;color:#2563eb;text-decoration:none;border:1px solid #2563eb55;border-radius:9px;padding:2px 8px;white-space:nowrap;">Ver ${tvLink} (bolsa local) ↗</a>`:''}
+        <div style="display:flex;align-items:center;gap:8px;">
+        ${tvLink?`<a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="font-size:9px;font-weight:700;color:#2563eb;text-decoration:none;border:1px solid #2563eb55;border-radius:9px;padding:2px 8px;white-space:nowrap;">Ver ${tvLink} (bolsa local) ↗</a>`:''}
+        <span class="sec-chev" id="chev-resgrafico">${_secOpen('resgrafico',true)?'▲ ocultar':'▼ mostrar'}</span>
+        </div>
       </div>
+      <div id="body-resgrafico" style="display:${_secOpen('resgrafico',true)?'block':'none'};">
       <div class="tv-wrap"><iframe
         src="https://s.tradingview.com/widgetembed/?symbol=${tvSymbol}&interval=W&theme=light&style=1&locale=es&toolbarbg=F1F3F6&hideideas=1&range=24M&hidetoptoolbar=0&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&hide_legend=0"
         style="width:100%;height:360px;border:none;display:block;" allowtransparency="true" scrolling="no" allowfullscreen>
       </iframe></div>
+      </div>
     </div>
 
     <!-- ══ BLOQUE 7: MI POSICIÓN ══ -->
