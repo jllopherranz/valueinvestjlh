@@ -7466,7 +7466,13 @@ function rDatosAnalisis(){
   const epsG5=(co.eps[4]>0&&co.eps[9]>0)?cagr(co.eps[9],co.eps[4],5):null;
   const _dil=dilutionFor(co), di=_dil.pct;
   const negFcf=cnt(co.fcf,v=>v!=null&&v<0), fcfMT=_diff(co.fcfM[9],co.fcfM[4]);
-  const cx=(co.isD&&co.isD.cx)?co.isD.cx[0]:null;
+  // CapEx/Ingresos: si el usuario ha rellenado el CapEx histórico (fila opcional en 2.FCF) se usa
+  // el dato REAL del último año — antes esta tarjeta mostraba solo isD.cx[0], que es el SUPUESTO de
+  // la proyección a 5 años (no un dato medido), y podía salir en 0% aunque el CapEx real no lo fuera.
+  const capexHistCur=(co.capex&&co.capex[9]!=null&&co.sales[9]>0)?+(co.capex[9]/co.sales[9]*100).toFixed(1):null;
+  const cxProj=(co.isD&&co.isD.cx)?co.isD.cx[0]:null;
+  const cx=capexHistCur!=null?capexHistCur:cxProj;
+  const cxIsProj=capexHistCur==null&&cxProj!=null;
   const spread=co.roic[9]!=null?co.roic[9]-co.wacc:null, roicT=_diff(co.roic[9],co.roic[4]), roicBelow=cnt(co.roic,v=>v!=null&&v<co.wacc);
   const evfcfAct=Math.round((price*co.shares+co.netDebt[9])/co.fcf[9]);
   const med5evf=co.med5EvFcf||co.medEvFcf, multPrem=med5evf?Math.round((evfcfAct-med5evf)/med5evf*100):null;
@@ -7555,7 +7561,7 @@ function rDatosAnalisis(){
      {icon:'💧',label:'Flujo de caja libre',value:''+curSymG()+N0(co.fcf[9])+'M',series:co.fcf,color:'#16a34a',status:negFcf>=2?'neg':(co.fcf[9]>0?'pos':'warn'),why:'La caja real tras operar e invertir. Es lo único que paga dividendos, recompras y deuda.',watch:(negFcf>0?(negFcf+' año(s) con FCF negativo en la última década.'):('FCF positivo todos los años; margen actual '+P(co.fcfM[9])+'.'))+spinCaveat,bench:'positivo y creciente'},
      {icon:'🪙',label:'FCF por acción',value:curSymG()+N(co.fcfps[9],2),series:co.fcfps,color:'#16a34a',status:negFcf>=2?'neg':(co.fcf[9]>0?'pos':'warn'),why:'El FCF repartido entre acciones — compáralo con el EPS: si el FCF/acc. es menor, el beneficio contable no se está convirtiendo del todo en caja.',watch:'FCF/acción '+curSymG()+N(co.fcfps[9],2)+' vs EPS '+curSymG()+N(co.eps[9],2)+': '+(co.fcfps[9]>=co.eps[9]?'convierte el beneficio en caja real (o más).':'convierte menos caja que beneficio contable — vigila la calidad del beneficio.'),bench:'creciente'},
      {icon:'💎',label:'Conversión de beneficio en caja',value:(q.ratio*100).toFixed(0)+'% · '+q.label,series:convSeries,color:q.color,status:q.ratio>=0.85?'pos':q.ratio>=0.7?'warn':'neg',why:'Cuánto del beneficio contable se convierte en caja real. Si es bajo, el beneficio es "de papel".',watch:'FCF medio 5Y '+curSymG()+N(q.totalFCF)+'M vs beneficio medio 5Y '+curSymG()+N(q.totalNI)+'M → conversión del '+(q.ratio*100).toFixed(0)+'%.',bench:'>85%'},
-     ...(cx!=null?[{icon:'🔨',label:'CapEx / Ingresos',value:cx+'%',series:cxSeries,color:'#b45309',status:cx<5?'pos':cx<12?'warn':'neg',why:'Cuánto reinvierte en activos para operar. Bajo = negocio "ligero" que retiene más caja.',watch:cx>=12?('CapEx del '+cx+'% de las ventas — capital intensivo; mira si esa inversión se refleja luego en ROIC/FCF.'):('CapEx del '+cx+'% de las ventas — negocio ligero en activos.'),bench:'<5%'}]:[])
+     ...(cx!=null?[{icon:'🔨',label:'CapEx / Ingresos',value:cx+'%'+(cxIsProj?' (proy.)':''),series:cxSeries,color:'#b45309',status:cx<5?'pos':cx<12?'warn':'neg',why:'Cuánto reinvierte en activos para operar. Bajo = negocio "ligero" que retiene más caja.'+(cxIsProj?' Tu Excel no trae el CapEx histórico (fila opcional en 2.FCF) — este % es el supuesto de la proyección a 5 años, no un dato medido.':''),watch:(cxIsProj?'Supuesto de proyección (no CapEx real medido): ':'')+(cx>=12?('CapEx del '+cx+'% de las ventas — capital intensivo; mira si esa inversión se refleja luego en ROIC/FCF.'):('CapEx del '+cx+'% de las ventas — negocio ligero en activos.')),bench:'<5%'}]:[])
    ]},
    {id:'danval',title:'💰 Balance y valoración',sheet:'4.Valoracion',items:[
      {icon:'🏆',label:'EV/FCF actual vs mediana',value:evfcfAct+'x vs '+Math.round(med5evf)+'x'+(multPrem!=null?' ('+(multPrem>=0?'+':'')+multPrem+'%)':''),series:co.hEvF,color:multPrem!=null&&multPrem<=0?'#16a34a':'#dc2626',status:multPrem==null?'warn':multPrem<=0?'pos':multPrem<=20?'warn':'neg',why:'Cómo de caro cotiza hoy frente a su propia media histórica.',watch:(multPrem>20?('Prima del '+multPrem+'% sobre tu propia mediana ('+Math.round(med5evf)+'x): el mercado descuenta bastante optimismo.'):('A '+(multPrem>=0?'+':'')+multPrem+'% de tu propia mediana ('+Math.round(med5evf)+'x).'))+' Frente al sector (EV/FCF '+s.evfRef+'x), tu múltiplo actual ('+evfcfAct+'x) está '+((evfcfAct-s.evfRef)>=0?'+':'')+(evfcfAct-s.evfRef).toFixed(1)+'x.',bench:'≤ mediana',sectorField:'evfRef',sectorValue:evfcfAct,sectorUnit:'x',sectorInvert:true},
