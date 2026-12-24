@@ -12052,7 +12052,19 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   // Años REALES leídos de la cabecera de 1.IS (cada empresa puede ir desfasada: NVIDIA reporta
   // hasta 2026 y proyecta 2027e-2031e; el resto hasta 2025 + 2026e-2030e). Antes estaban hardcodeados.
   const _parseYr=v=>{const m=String(v==null?'':v).match(/(\d{4})/);return m?+m[1]:null;};
-  const _yrHdr=(is.find(r=>r&&Number(r[1])>=2000&&Number(r[1])<2100))||[];
+  // Antes bastaba con que la columna B fuera un número 2000-2100 para dar por buena la fila de
+  // cabecera — cualquier fila de DATOS cuyo primer valor cayera en ese rango (un precio, una
+  // capitalización...) se colaba como si fueran los años, y _parseYr sacaba 4 cifras cualquiera
+  // de cada celda siguiente ("5486", "7647"...). Ahora se exige que las 10 columnas sean años
+  // consecutivos (o casi — toleramos 1 hueco, por si falta un año intermedio real).
+  const _yearRowOk=r=>{
+    if(!r) return false;
+    const vals=r.slice(1,11).map(Number);
+    if(vals.some(v=>!isFinite(v)||v<1980||v>2100)) return false;
+    let seq=0; for(let i=1;i<vals.length;i++) if(vals[i]-vals[i-1]===1) seq++;
+    return seq>=7;
+  };
+  const _yrHdr=(is.find(_yearRowOk))||[];
   let _years=_yrHdr.slice(1,11).map(_parseYr);
   let _pY=_yrHdr.slice(11,16).map(_parseYr);
   if(_years.length<10||_years.some(y=>!y)) _years=[2016,2017,2018,2019,2020,2021,2022,2023,2024,2025];
