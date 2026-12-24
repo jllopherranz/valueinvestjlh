@@ -554,7 +554,8 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
 .sync-line.err{color:var(--red);}
 .sec-fold{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;user-select:none;flex-wrap:wrap;}
 .sec-fold:hover .dash-sec-title{color:var(--blue);}
-.sec-chev{font-size:9px;color:var(--muted);font-weight:700;}
+.sec-chev{font-size:11px;color:var(--muted);font-weight:700;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;flex-shrink:0;transition:background var(--transition),color var(--transition);}
+.sec-fold:hover .sec-chev{background:var(--surface2);color:var(--blue);}
 .cart-chip{font-size:10px;font-weight:700;padding:4px 11px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--sub);cursor:pointer;}
 .cart-chip:hover{border-color:var(--blue);color:var(--blue);}
 .cart-chip.on{background:var(--navy);border-color:var(--navy);color:#fff;}
@@ -1106,7 +1107,7 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
   <div class="card" id="dash-news-card" style="margin-bottom:12px;">
     <div class="sec-fold" onclick="toggleSec('news')">
       <div class="sec-title-big" style="margin:0;">📰 Noticias del mercado <span id="news-summary" style="font-weight:600;color:var(--muted);">cargando…</span></div>
-      <span class="sec-chev" id="chev-news">▼ mostrar</span>
+      <span class="sec-chev" id="chev-news">▼</span>
     </div>
     <div id="body-news" style="display:none;">
       <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0 10px;">
@@ -1122,7 +1123,7 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
   <div class="card" style="margin-bottom:12px;">
     <div class="sec-fold" onclick="toggleSec('cal')">
       <div class="sec-title-big" style="margin:0;">🗓️ Calendarios <span id="cal-summary" style="font-weight:600;color:var(--muted);">cargando…</span></div>
-      <span class="sec-chev" id="chev-cal">▼ mostrar</span>
+      <span class="sec-chev" id="chev-cal">▼</span>
     </div>
     <div id="body-cal" style="display:none;">
       <div class="dash-cal-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;margin-top:10px;">
@@ -6087,9 +6088,13 @@ function rResumen(){
 
     <!-- ══ BLOQUE 1: CONTEXTO DE EMPRESA ══ -->
     ${(!fichaData.descRich&&!fichaData.businessLines)?rPerfilAuto(coKey,_prof):''}
-    ${fichaData.descRich||fichaData.businessLines?`
+    ${fichaData.descRich||fichaData.businessLines?(()=>{const dOpen=_secOpen('resdesc',true);return`
     <div class="card" style="margin-bottom:10px;">
-      <div class="ctitle">Descripción · Posición competitiva · Tesis</div>
+      <div class="sec-fold" onclick="toggleSec('resdesc')" style="margin-bottom:${dOpen?'8px':'0'};">
+        <div class="ctitle" style="margin:0;">Descripción · Posición competitiva · Tesis</div>
+        <span class="sec-chev" id="chev-resdesc">${dOpen?'▲':'▼'}</span>
+      </div>
+      <div id="body-resdesc" style="display:${dOpen?'block':'none'};">
       <!-- Descripción negocio rica -->
       ${fichaData.descRich?`<div class="ficha-desc-card" style="margin-bottom:10px;">${fichaData.descRich}</div>`:''}
       <!-- Segmentos de negocio -->
@@ -6135,7 +6140,8 @@ function rResumen(){
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#dc2626;margin-bottom:6px;">Puntos críticos a vigilar</div>
         ${criticalPoints.map(p=>`<div style="display:flex;gap:6px;align-items:flex-start;padding:3px 0;"><span style="flex-shrink:0;">${p.icon}</span><span style="font-size:10px;color:#7f1d1d;line-height:1.5;">${p.txt}</span></div>`).join('')}
       </div>`:''}
-    </div>`:''}
+      </div>
+    </div>`;})():''}
     <!-- Puntos críticos standalone (cuando no hay ficha) -->
     ${!fichaData.descRich&&criticalPoints.length?`
     <div class="card" style="margin-bottom:10px;background:#fef2f2;border:1px solid #fecaca;">
@@ -6149,7 +6155,7 @@ function rResumen(){
     <div class="card" style="margin-bottom:10px;">
       <div class="sec-fold" onclick="toggleSec('reschecklist')">
         <div class="ctitle" style="margin:0;">Checklist rápido</div>
-        <span class="sec-chev" id="chev-reschecklist">${_secOpen('reschecklist',true)?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-reschecklist">${_secOpen('reschecklist',true)?'▲':'▼'}</span>
       </div>
       <div id="body-reschecklist" class="chk2-grid" style="display:${_secOpen('reschecklist',true)?'grid':'none'};grid-template-columns:1fr 1fr;gap:4px;margin-top:${_secOpen('reschecklist',true)?'8px':'0'};">
         ${chkItems.map(it=>{
@@ -6184,7 +6190,7 @@ function rResumen(){
              {l:'ND/EBITDA',v:(co.netDebt[9]/co.ebitda[9]).toFixed(1)+'x',c:co.netDebt[9]<0?'#16a34a':co.netDebt[9]/co.ebitda[9]<2?'#d97706':'#dc2626',ref:'<2x sano'}
           ]).map(t=>`<span title="Referencia: ${t.ref}" style="background:${t.c}15;color:${t.c};border:1px solid ${t.c}30;padding:2px 8px;border-radius:12px;font-size:9px;font-weight:700;cursor:help;">${t.l}: ${t.v}</span>`).join('')}
         </div>
-        <span class="sec-chev" id="chev-reskpis">${_secOpen('reskpis',true)?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-reskpis">${_secOpen('reskpis',true)?'▲':'▼'}</span>
         </div>
       </div>
       <div id="body-reskpis" style="display:${_secOpen('reskpis',true)?'block':'none'};">
@@ -6202,7 +6208,7 @@ function rResumen(){
         <div class="ctitle" style="margin-bottom:0;">Estilo de inversión <span data-tip="estilo" style="cursor:pointer;color:${st.color};font-weight:700;border:1px solid ${st.color}55;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;">i</span></div>
         <div style="display:flex;align-items:center;gap:6px;">
         <span style="background:${st.color}15;color:${st.color};border:1.5px solid ${st.color}40;padding:3px 12px;border-radius:20px;font-size:13px;font-weight:600;">${st.icon} ${st.style}</span>
-        <span class="sec-chev" id="chev-resestilo">${stOpen?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-resestilo">${stOpen?'▲':'▼'}</span>
         </div>
       </div>
       <div id="body-resestilo" style="display:${stOpen?'block':'none'};">
@@ -6245,7 +6251,7 @@ function rResumen(){
       ${!_priceLive?`<div style="position:absolute;inset:0;background:rgba(255,255,255,.9);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:inherit;text-align:center;padding:10px;"><div style="font-size:24px;">⏳</div><div style="font-size:13px;font-weight:600;color:#1e3a5f;margin-top:6px;">Calculando veredicto…</div><div style="font-size:10px;color:var(--muted);margin-top:3px;">Esperando el precio en vivo para no valorar con datos desactualizados</div></div>`:''}
       <div class="sec-fold" onclick="toggleSec('resveredicto')" style="margin-bottom:${_secOpen('resveredicto',true)?'8px':'0'};">
         <div class="ctitle" style="margin:0;color:${vd.verdictColor};">Veredicto y valoración</div>
-        <span class="sec-chev" id="chev-resveredicto">${_secOpen('resveredicto',true)?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-resveredicto">${_secOpen('resveredicto',true)?'▲':'▼'}</span>
       </div>
       <div id="body-resveredicto" style="display:${_secOpen('resveredicto',true)?'block':'none'};">
       <div class="verdict-grid" style="display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start;">
@@ -6326,7 +6332,7 @@ function rResumen(){
     <div class="card" style="margin-bottom:10px;">
       <div class="sec-fold" onclick="toggleSec('restarget')">
         <div class="ctitle" style="margin:0;">Target a 5 años</div>
-        <span class="sec-chev" id="chev-restarget">${_secOpen('restarget',true)?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-restarget">${_secOpen('restarget',true)?'▲':'▼'}</span>
       </div>
       <div id="body-restarget" style="display:${_secOpen('restarget',true)?'block':'none'};margin-top:${_secOpen('restarget',true)?'8px':'0'};">
       <div style="display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;">
@@ -6352,7 +6358,7 @@ function rResumen(){
         <span style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;">${co.name} · Semanal · TradingView${tvLink?` · <span style="text-transform:none;color:var(--muted);font-weight:600;">ADR ${tvSymbol} (USD)</span>`:''}</span>
         <div style="display:flex;align-items:center;gap:8px;">
         ${tvLink?`<a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="font-size:9px;font-weight:700;color:#2563eb;text-decoration:none;border:1px solid #2563eb55;border-radius:9px;padding:2px 8px;white-space:nowrap;">Ver ${tvLink} (bolsa local) ↗</a>`:''}
-        <span class="sec-chev" id="chev-resgrafico">${_secOpen('resgrafico',true)?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-resgrafico">${_secOpen('resgrafico',true)?'▲':'▼'}</span>
         </div>
       </div>
       <div id="body-resgrafico" style="display:${_secOpen('resgrafico',true)?'block':'none'};">
@@ -6377,24 +6383,40 @@ function rResumen(){
 // TÉCNICO — niveles de referencia, rentabilidad/riesgo y estacionalidad
 // ═══════════════════════════════════════════════════════════════════
 function rTecnico(){
+  const tOpen=_secOpen('tec-niveles',true), sOpen=_secOpen('tec-stats',true), seOpen=_secOpen('tec-season',true);
   return`<div>
     <!-- ══ ANÁLISIS TÉCNICO — niveles de referencia ══ -->
     <div class="card" id="tech-card" style="margin-bottom:10px;">
-      <div class="ctitle">Análisis técnico — niveles de referencia</div>
+      <div class="sec-fold" onclick="toggleSec('tec-niveles')" style="margin-bottom:${tOpen?'8px':'0'};">
+        <div class="ctitle" style="margin:0;">Análisis técnico — niveles de referencia</div>
+        <span class="sec-chev" id="chev-tec-niveles">${tOpen?'▲':'▼'}</span>
+      </div>
+      <div id="body-tec-niveles" style="display:${tOpen?'block':'none'};">
       <div id="tech-box" style="font-size:11px;color:var(--muted);padding:6px 0;">Cargando indicadores técnicos…</div>
       <div style="font-size:9px;color:var(--muted);margin-top:6px;line-height:1.5;">El análisis técnico refleja la <b>tendencia y el momento del precio</b> (corto plazo) — complementa, no sustituye, a la valoración fundamental.</div>
+      </div>
     </div>
 
     <!-- ══ ESTADÍSTICAS DE RENTABILIDAD — volatilidad y drawdown ══ -->
     <div class="card" id="tech-stats-card" style="margin-bottom:10px;">
-      <div class="ctitle">Estadísticas de rentabilidad y riesgo</div>
+      <div class="sec-fold" onclick="toggleSec('tec-stats')" style="margin-bottom:${sOpen?'8px':'0'};">
+        <div class="ctitle" style="margin:0;">Estadísticas de rentabilidad y riesgo</div>
+        <span class="sec-chev" id="chev-tec-stats">${sOpen?'▲':'▼'}</span>
+      </div>
+      <div id="body-tec-stats" style="display:${sOpen?'block':'none'};">
       <div id="tech-stats-box" style="font-size:11px;color:var(--muted);padding:6px 0;">Cargando…</div>
+      </div>
     </div>
 
     <!-- ══ ESTACIONALIDAD MENSUAL ══ -->
     <div class="card" id="season-card" style="margin-bottom:10px;">
-      <div class="ctitle">Estacionalidad mensual</div>
+      <div class="sec-fold" onclick="toggleSec('tec-season')" style="margin-bottom:${seOpen?'8px':'0'};">
+        <div class="ctitle" style="margin:0;">Estacionalidad mensual</div>
+        <span class="sec-chev" id="chev-tec-season">${seOpen?'▲':'▼'}</span>
+      </div>
+      <div id="body-tec-season" style="display:${seOpen?'block':'none'};">
       <div id="season-box" style="font-size:11px;color:var(--muted);padding:6px 0;">Cargando…</div>
+      </div>
     </div>
   </div>`;
 }
@@ -6407,14 +6429,23 @@ function rGraficos(){
   const H='position:relative;height:220px;'; // mismo tamaño para todos
   const hasProj=co.pS&&co.pF&&co.pEPS;
   const hasCapAlloc=((co.capex||[]).filter(v=>v!=null).length>=3)||((co.dividends||[]).filter(v=>v!=null).length>=3);
+  // Cada gráfico es su propia tarjeta plegable (siete seguidas = mucho scroll en móvil); abiertas
+  // por defecto, para no cambiar lo que se ve hoy — solo añade la opción de minimizar.
+  const chartCard=(id,title,bodyHtml)=>{const open=_secOpen(id,true);return`<div class="card">
+    <div class="sec-fold" onclick="toggleSec('${id}')" style="margin-bottom:${open?'8px':'0'};">
+      <div class="ctitle" style="margin:0;">${title}</div>
+      <span class="sec-chev" id="chev-${id}">${open?'▲':'▼'}</span>
+    </div>
+    <div id="body-${id}" style="display:${open?'block':'none'};">${bodyHtml}</div>
+  </div>`;};
   return`
-  <div class="card"><div class="ctitle">Ventas, FCF y EPS</div><div style="${H}"><canvas id="c-hist"></canvas></div><div class="chart-note">Ventas/FCF en ${curSymG()}M (izq) · EPS en ${curSymG()} (der)${hasProj?' · "e" = proyección':''}</div></div>
-  <div class="card"><div class="ctitle">Márgenes (EBITDA, EBIT, FCF)</div><div style="${H}"><canvas id="c-mg"></canvas></div>${hasProj?'<div class="chart-note" title="Margen EBIT proyectado = EBITDA de tu hoja × ratio EBIT/EBITDA actual">"e" = proyección (EBIT estimado ⓘ)</div>':''}</div>
-  <div class="card"><div class="ctitle">ROIC vs WACC (${co.wacc}%) — Creación de valor</div><div style="${H}"><canvas id="c-roic"></canvas></div><div class="chart-note">Verde = ROIC > WACC (crea valor) · Rojo = destruye valor</div></div>
-  <div class="card"><div class="ctitle">💹 Múltiplos históricos — EV/FCF y PER</div><div style="${H}"><canvas id="c-mult"></canvas></div><div class="chart-note">Línea punteada = mediana histórica</div></div>
-  <div class="card"><div class="ctitle">FCF vs ROIC</div><div style="${H}"><canvas id="c-fvr"></canvas></div><div class="chart-note">FCF en ${curSymG()}M (barras, eje izq) · ROIC % vs WACC (línea, eje der)${hasProj?' · "e" = proyección FCF':''}</div></div>
-  <div class="card"><div class="ctitle">Costes % sobre ventas</div><div style="${H}"><canvas id="c-costes"></canvas></div><div class="chart-note">${((co.grossProfit||[]).filter(v=>v!=null).length>=3&&(((co.sga||[]).filter(v=>v!=null).length>=3)||((co.rnd||[]).filter(v=>v!=null).length>=3)))?'Reparto de cada '+curSymG()+'1 de ventas: coste de ventas, SG&A, I+D, otros operativos, amortización (D&A) y margen EBIT':'Reparto de cada '+curSymG()+'1 de ventas entre costes operativos, amortización (D&A) y margen EBIT'}</div></div>
-  <div class="card"><div class="ctitle">Asignación de capital (FCF)</div><div style="${H}">${hasCapAlloc?'<canvas id="c-capalloc"></canvas>':'<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:11.5px;text-align:center;padding:0 14px;">Añade las filas opcionales <b>CapEx</b> y/o <b>Dividendos</b> en la hoja "2.FCF" de tu Excel para ver aquí a qué dedica la empresa su FCF.</div>'}</div>${hasCapAlloc?`<div class="chart-note">${curSymG()}M por año · "Resto" = recompras + variación de caja (no desglosado en tu hoja)</div>`:''}</div>`;
+  ${chartCard('gr-hist','Ventas, FCF y EPS',`<div style="${H}"><canvas id="c-hist"></canvas></div><div class="chart-note">Ventas/FCF en ${curSymG()}M (izq) · EPS en ${curSymG()} (der)${hasProj?' · "e" = proyección':''}</div>`)}
+  ${chartCard('gr-mg','Márgenes (EBITDA, EBIT, FCF)',`<div style="${H}"><canvas id="c-mg"></canvas></div>${hasProj?'<div class="chart-note" title="Margen EBIT proyectado = EBITDA de tu hoja × ratio EBIT/EBITDA actual">"e" = proyección (EBIT estimado ⓘ)</div>':''}`)}
+  ${chartCard('gr-roic',`ROIC vs WACC (${co.wacc}%) — Creación de valor`,`<div style="${H}"><canvas id="c-roic"></canvas></div><div class="chart-note">Verde = ROIC > WACC (crea valor) · Rojo = destruye valor</div>`)}
+  ${chartCard('gr-mult','💹 Múltiplos históricos — EV/FCF y PER',`<div style="${H}"><canvas id="c-mult"></canvas></div><div class="chart-note">Línea punteada = mediana histórica</div>`)}
+  ${chartCard('gr-fvr','FCF vs ROIC',`<div style="${H}"><canvas id="c-fvr"></canvas></div><div class="chart-note">FCF en ${curSymG()}M (barras, eje izq) · ROIC % vs WACC (línea, eje der)${hasProj?' · "e" = proyección FCF':''}</div>`)}
+  ${chartCard('gr-costes','Costes % sobre ventas',`<div style="${H}"><canvas id="c-costes"></canvas></div><div class="chart-note">${((co.grossProfit||[]).filter(v=>v!=null).length>=3&&(((co.sga||[]).filter(v=>v!=null).length>=3)||((co.rnd||[]).filter(v=>v!=null).length>=3)))?'Reparto de cada '+curSymG()+'1 de ventas: coste de ventas, SG&A, I+D, otros operativos, amortización (D&A) y margen EBIT':'Reparto de cada '+curSymG()+'1 de ventas entre costes operativos, amortización (D&A) y margen EBIT'}</div>`)}
+  ${chartCard('gr-capalloc','Asignación de capital (FCF)',`<div style="${H}">${hasCapAlloc?'<canvas id="c-capalloc"></canvas>':'<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:11.5px;text-align:center;padding:0 14px;">Añade las filas opcionales <b>CapEx</b> y/o <b>Dividendos</b> en la hoja "2.FCF" de tu Excel para ver aquí a qué dedica la empresa su FCF.</div>'}</div>${hasCapAlloc?`<div class="chart-note">${curSymG()}M por año · "Resto" = recompras + variación de caja (no desglosado en tu hoja)</div>`:''}`)}`;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -6562,9 +6593,14 @@ function rEscenarios(){
     <td style="padding:6px 8px;text-align:right;font-weight:700;color:${f.retTotal>=0?'var(--green)':'var(--red)'};">${f.retTotal>=0?'+':''}${f.retTotal}%</td>
     <td style="padding:6px 8px;text-align:right;font-weight:700;color:${col(f.cagr)};">${f.cagr>=0?'+':''}${f.cagr}%/año</td>
   </tr>`;
+  const eOpen=_secOpen('esc-prob',true), snOpen=_secOpen('esc-sens',true), tkOpen=_secOpen('esc-reg',true);
   return `<div class="card" style="margin-bottom:12px;">
-    <div class="ctitle">Escenarios con probabilidad
+    <div class="sec-fold" onclick="toggleSec('esc-prob')" style="margin-bottom:${eOpen?'8px':'0'};">
+      <div class="ctitle" style="margin:0;">Escenarios con probabilidad
       <span style="font-size:9px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;">el objetivo es un punto; esto es la distribución</span></div>
+      <span class="sec-chev" id="chev-esc-prob">${eOpen?'▲':'▼'}</span>
+    </div>
+    <div id="body-esc-prob" style="display:${eOpen?'block':'none'};">
     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:460px;">
       <thead><tr style="color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;">
         <th style="text-align:left;padding:5px 8px;">Escenario</th><th style="padding:5px 8px;">Probabilidad</th>
@@ -6585,10 +6621,15 @@ function rEscenarios(){
         <div style="font-size:10px;color:var(--muted);font-weight:600;">ganas ${e.asimetria==null?'—':e.asimetria} por cada 1 que arriesgas</div></div>
     </div>
     <div style="margin-top:9px;font-size:10.5px;color:var(--sub);line-height:1.5;">El bajista aplica múltiplos un ${Math.round((1-esc.bajista.mult)*100)}% por debajo y el alcista un ${Math.round((esc.alcista.mult-1)*100)}% por encima de tu objetivo. Ajusta las probabilidades según lo convencido que estés.</div>
+    </div>
   </div>
   ${sn.ok?`<div class="card" style="margin-bottom:12px;">
-    <div class="ctitle">Sensibilidad — qué supuesto manda
+    <div class="sec-fold" onclick="toggleSec('esc-sens')" style="margin-bottom:${snOpen?'8px':'0'};">
+      <div class="ctitle" style="margin:0;">Sensibilidad — qué supuesto manda
       <span style="font-size:9px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;">moviendo cada palanca ±20%</span></div>
+      <span class="sec-chev" id="chev-esc-sens">${snOpen?'▲':'▼'}</span>
+    </div>
+    <div id="body-esc-sens" style="display:${snOpen?'block':'none'};">
     ${sn.filas.map(f=>`<div class="sens-row" style="display:flex;align-items:center;gap:10px;margin-bottom:7px;flex-wrap:wrap;">
       <div style="width:190px;flex-shrink:0;font-size:11.5px;color:var(--text);font-weight:600;">${f.n}</div>
       <div style="flex:1;height:14px;background:var(--surface2);border-radius:4px;position:relative;overflow:hidden;min-width:80px;">
@@ -6597,14 +6638,20 @@ function rEscenarios(){
       <div style="width:46px;text-align:right;font-size:12px;font-weight:700;color:var(--text);">${f.rango}%</div>
     </div>`).join('')}
     <div style="margin-top:8px;font-size:10.5px;color:var(--sub);line-height:1.5;">Lo que más mueve tu objetivo es <b>${sn.filas[0].n.toLowerCase()}</b>: ahí es donde conviene afinar la investigación, no repartiéndola por igual.</div>
+    </div>
   </div>`:''}
   <div class="card" style="margin-bottom:12px;">
-    <div class="ctitle" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">Registro de tus objetivos
-      <button class="cart-chip" onclick="snapshotTarget()">📌 Guardar el de hoy</button></div>
+    <div class="sec-fold" onclick="toggleSec('esc-reg')" style="margin-bottom:${tkOpen?'8px':'0'};">
+      <div class="ctitle" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex:1;">Registro de tus objetivos
+      <button class="cart-chip" onclick="event.stopPropagation();snapshotTarget()">📌 Guardar el de hoy</button></div>
+      <span class="sec-chev" id="chev-esc-reg">${tkOpen?'▲':'▼'}</span>
+    </div>
+    <div id="body-esc-reg" style="display:${tkOpen?'block':'none'};">
     ${tk.ok
       ? `<div style="font-size:12px;color:var(--text);font-weight:600;margin-bottom:6px;">${tk.veredicto} — desviación media ${tk.sesgoMedio>=0?'+':''}${tk.sesgoMedio}% en ${tk.n} objetivo(s) vencido(s).</div>
          ${tk.errores.slice(-5).map(x=>`<div style="font-size:11px;color:var(--sub);">${x.fecha}: objetivo ${curSymG()}${N(x.obj)} → precio real ${curSymG()}${N(x.real)} (<b style="color:${x.err>=0?'var(--green)':'var(--red)'};">${x.err>=0?'+':''}${x.err}%</b>)</div>`).join('')}`
       : `<div style="font-size:11.5px;color:var(--sub);line-height:1.55;">${tk.registros?`${tk.registros} objetivo(s) guardado(s). El primero se podrá contrastar dentro de ${tk.proximo} días: hace falta un año para saber si acertaste.`:'Aún no has guardado ninguno. Guarda el objetivo de hoy y dentro de un año sabrás si tus múltiplos son sistemáticamente optimistas — es la única forma de calibrarlos.'}</div>`}
+    </div>
   </div>`;
 }
 function setEscProb(k,v){
@@ -6664,6 +6711,10 @@ function rValoracion(){
 
   setTimeout(renderConsensusDiff,60);   // el consenso llega por red: se rellena solo
   setTimeout(renderAnalystRecs,60);     // distribución de recomendaciones (Finnhub): también por red
+  // Tarjetas grandes de esta pestaña, todas plegables (abiertas por defecto, no cambia lo que se ve hoy).
+  const fvOpen=_secOpen('val-fv',true), mhOpen=_secOpen('val-mh',true), mtOpen=_secOpen('val-mt',true),
+        ptOpen=_secOpen('val-pt',true), peOpen=_secOpen('val-pe',true), roOpen=_secOpen('val-ro',true),
+        cbOpen=_secOpen('val-cb',true), isOpen=_secOpen('val-is',true);
 
   return`<div>
   ${estimatedBanner()}
@@ -6706,39 +6757,53 @@ function rValoracion(){
 
   <!-- PRECIO vs VALOR INTRÍNSECO (estilo FastGraphs) -->
   <div class="card" style="margin-bottom:10px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+    <div class="sec-fold" onclick="toggleSec('val-fv')" style="margin-bottom:${fvOpen?'6px':'0'};">
       <div class="ctitle" style="margin-bottom:0;">Precio vs Valor intrínseco — ¿cara o barata?</div>
-      <span style="font-size:9px;color:var(--muted);">Valor = EPS × PER normal (${Math.round(co.medPER)}x)</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:9px;color:var(--muted);">Valor = EPS × PER normal (${Math.round(co.medPER)}x)</span>
+        <span class="sec-chev" id="chev-val-fv">${fvOpen?'▲':'▼'}</span>
+      </div>
     </div>
+    <div id="body-val-fv" style="display:${fvOpen?'block':'none'};">
     <div style="position:relative;height:230px;"><canvas id="c-fairvalue"></canvas></div>
     <div style="font-size:10.5px;color:var(--sub);margin-top:8px;line-height:1.55;text-align:center;">
       A su PER normal (${Math.round(co.medPER)}x) el valor rondaría <b>${curSym}${N(_fairNow)}</b>. Cotiza a <b>${curSym}${N(Math.round(price))}</b> →
       <b style="color:${_fvColor};">${_fvPrem>=0?'+':''}${_fvPrem.toFixed(0)}% (${_fvWord})</b>.
       Línea azul (precio) por encima de la dorada (valor) = cara; por debajo = barata.
     </div>
+    </div>
   </div>
 
   <!-- MÚLTIPLOS HISTÓRICOS + CHART -->
   <div class="card" style="margin-bottom:10px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <div class="sec-fold" onclick="toggleSec('val-mh')" style="margin-bottom:${mhOpen?'10px':'0'};">
       <div class="ctitle" style="margin-bottom:0;">Múltiplos históricos vs mediana</div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;gap:5px;flex-wrap:wrap;" onclick="event.stopPropagation();">
         <button id="btn-evfcf" style="background:#b45309;border-color:#b45309;color:#fff;font-size:10px;padding:2px 9px;border-radius:12px;border:1.5px solid;cursor:pointer;font-weight:700;" onclick="toggleMultSeries('evfcf')">EV/FCF</button>
         <button id="btn-per" style="font-size:10px;padding:2px 9px;border-radius:12px;border:1.5px solid var(--border);cursor:pointer;font-weight:700;color:var(--muted);" onclick="toggleMultSeries('per')">PER</button>
         <button id="btn-evebitda" style="font-size:10px;padding:2px 9px;border-radius:12px;border:1.5px solid var(--border);cursor:pointer;font-weight:700;color:var(--muted);" onclick="toggleMultSeries('evebitda')">EV/EBITDA</button>
         <button id="btn-evebit" style="font-size:10px;padding:2px 9px;border-radius:12px;border:1.5px solid var(--border);cursor:pointer;font-weight:700;color:var(--muted);" onclick="toggleMultSeries('evebit')">EV/EBIT</button>
       </div>
+      <span class="sec-chev" id="chev-val-mh">${mhOpen?'▲':'▼'}</span>
+      </div>
     </div>
+    <div id="body-val-mh" style="display:${mhOpen?'block':'none'};">
     ${co.spinoffNote?`<div style="background:#fffbeb;border-left:3px solid #f59e0b;padding:7px 11px;font-size:10px;color:#92400e;margin-bottom:8px;border-radius:4px;">⚠ <strong>Atención a las medianas:</strong> los datos pre-${co.years[8]} incluyen el negocio escindido. <strong>Mediana 5Y</strong> es más representativa pero contiene años de pérdidas (FY23-24). Trata Med 10Y con cautela.</div>`:''}
     <div class="val-hist" style="display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start;">
       <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;"><table style="width:100%;min-width:520px;border-collapse:collapse;font-size:12.5px;"><thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:7px 8px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Múltiplo</th>${co.years.map(y=>`<th style="text-align:center;padding:5px 4px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--border);">${y}</th>`).join('')}<th style="text-align:center;padding:5px 6px;font-weight:600;color:#b45309;border-bottom:2px solid var(--border);background:#fff3e0;" title="Múltiplo forward ${_fwdYr}e: EV = precio actual × acciones proyectadas + deuda neta proyectada de ese año, ÷ la métrica proyectada (fuente activa: Excel o Web). Cambia con el precio y las proyecciones.">${_fwdYr}e<br><span style="font-size:7px;font-weight:600;color:#b45309;">estim.</span></th><th style="text-align:center;padding:5px 6px;font-weight:600;color:#1e3a5f;border-bottom:2px solid var(--border);background:${_dm()?'#1a1200':'#fef3c7'};">Med 5Y</th><th style="text-align:center;padding:5px 6px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);background:${_dm()?'#0c1832':'#eff6ff'};">Med 10Y</th></tr></thead><tbody>${[{label:'PER',k:'per',data:co.hPER,med10:co.medPER,med5:(co.med5PER||co.medPER),color:'#7c3aed',fwd:+(price/Math.max(isM[0].eps,0.01)).toFixed(1)},{label:'EV/FCF',k:'evfcf',data:co.hEvF,med10:co.medEvFcf,med5:(co.med5EvFcf||co.medEvFcf),color:'#b45309',fwd:+((price*isM[0].sh+isM[0].nd)/Math.max(isM[0].fcf,1)).toFixed(1)},{label:'EV/EBITDA',k:'eveb',data:co.hEvEbitda,med10:co.medEvEbitda,med5:(co.med5EvEbitda||co.medEvEbitda),color:'#2563eb',fwd:+((price*isM[0].sh+isM[0].nd)/Math.max(isM[0].eb,1)).toFixed(1)},{label:'EV/EBIT',k:'evei',data:co.hEvEbit,med10:me,med5:(co.med5EvEbit||me),color:'#16a34a',fwd:+((price*isM[0].sh+isM[0].nd)/Math.max(isM[0].ebit,1)).toFixed(1)}].map(row=>{const cells=row.data.map((v,i)=>{const val=(v??null),clr=val!=null?(val<=row.med5?'#16a34a':'#dc2626'):'var(--muted)';return`<td style="text-align:center;padding:6px 5px;font-weight:500;color:${clr};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">${val!=null?Math.round(val)+'x':'—'}</td>`;}).join('');const fwdClr=row.fwd<=row.med5?'#16a34a':'#dc2626';const fwdCell=`<td id="fwd-${row.k}" data-med5="${row.med5}" style="text-align:center;padding:6px 5px;font-weight:600;color:${fwdClr};background:${_dm()?'#1a1000':'#fff8f0'};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">${Math.round(row.fwd)}x</td>`;return`<tr><td style="padding:6px 8px;font-weight:700;color:${row.color};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};border-left:3px solid ${row.color};">${row.label}</td>${cells}${fwdCell}<td style="text-align:center;padding:5px 6px;font-weight:600;color:#1e3a5f;background:${_dm()?'#1a1200':'#fef3c7'};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">${Math.round(row.med5)}x</td><td style="text-align:center;padding:5px 6px;font-weight:700;color:var(--muted);background:${_dm()?'#0c1832':'#eff6ff'};border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};">${Math.round(row.med10)}x</td></tr>`;}).join('')}</tbody></table></div>
       <div><div style="position:relative;height:130px;background:#fafaf9;border-radius:10px;padding:6px;"><canvas id="c-mult-hist"></canvas></div><div style="font-size:9px;color:var(--muted);text-align:center;margin-top:3px;">Verde ≤ mediana · Rojo > mediana</div></div>
     </div>
+    </div>
   </div>
 
   <!-- MÚLTIPLOS OBJETIVO + ESCENARIOS -->
   <div class="card" style="margin-bottom:10px;">
-    <div class="ctitle">Múltiplos objetivo — Escenarios</div>
+    <div class="sec-fold" onclick="toggleSec('val-mt')" style="margin-bottom:${mtOpen?'0':'0'};">
+      <div class="ctitle" style="margin:0;">Múltiplos objetivo — Escenarios</div>
+      <span class="sec-chev" id="chev-val-mt">${mtOpen?'▲':'▼'}</span>
+    </div>
+    <div id="body-val-mt" style="display:${mtOpen?'block':'none'};margin-top:8px;">
     <div style="font-size:9px;color:var(--muted);margin:-4px 0 8px;">Por defecto se aplica <strong style="color:#1e3a5f;">Tu hoja (Excel)</strong>. Los escenarios salen de los <strong>percentiles del histórico de CADA empresa</strong>: Optimista P90 · Base mediana · Conservador P25 o últimos 3 años (lo menor) · Pesimista P10.</div>
     <div class="val-scen" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
       ${(()=>{const gm=getCompanyMults(coKeyOf(co));const sm=scenarioMults();const scenarios=[
@@ -6752,17 +6817,20 @@ function rValoracion(){
     <div class="val-tgt" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
       ${[{id:'tPER',label:'PER',val:tPER,med:co.medPER,c:'#7c3aed'},{id:'tEVF',label:'EV/FCF',val:tEVF,med:co.medEvFcf,c:'#b45309'},{id:'tEVE',label:'EV/EBITDA',val:tEVE,med:co.medEvEbitda,c:'#2563eb'},{id:'tEVEI',label:'EV/EBIT',val:tEVEI,med:me,c:'#16a34a'}].map(m=>`<div style="text-align:center;"><div style="font-size:8px;color:${m.c};font-weight:700;text-transform:uppercase;margin-bottom:3px;">${m.label}</div><input type="number" value="${m.val}" id="ni-${m.id}" style="width:100%;font-size:16px;font-weight:600;color:#1e3a5f;background:#fff7e6;border:1.5px solid #f59e0b;border-radius:7px;text-align:center;outline:none;padding:6px 0;" oninput="${m.id}=+this.value;clearScenBtn();_persistMults();recalc()"/><div style="font-size:9px;color:var(--muted);margin-top:2px;">med: ${Math.round(m.med)}x</div></div>`).join('')}
     </div>
+    </div>
   </div>
 
   <!-- PRECIO OBJETIVO + CAGR — TABLA UNIFICADA -->
   <div class="card" style="margin-bottom:10px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+    <div class="sec-fold" onclick="toggleSec('val-pt')" style="margin-bottom:${ptOpen?'10px':'0'};flex-wrap:wrap;">
       <div class="ctitle" style="margin-bottom:0;">Precio objetivo ${co.pY[0]}–${co.pY[4]} + CAGR 5Y</div>
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:9px;background:#fff3e0;color:#b45309;border:1.5px solid #f59e0b;padding:2px 8px;border-radius:10px;font-weight:700;">★ EV/FCF = referencia principal</span>
         <div style="text-align:center;background:#1e3a5f;border-radius:8px;padding:5px 14px;"><div style="font-size:7px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px;">CAGR promedio 5Y</div><div id="cagr-big" style="font-size:20px;font-weight:600;color:${cagrColor(cagr5.avg)};line-height:1;">${cagr5.avg>=0?'+':''}${cagr5.avg.toFixed(0)}%</div></div>
+        <span class="sec-chev" id="chev-val-pt">${ptOpen?'▲':'▼'}</span>
       </div>
     </div>
+    <div id="body-val-pt" style="display:${ptOpen?'block':'none'};">
     <div style="overflow-x:auto;">
     <table style="width:100%;border-collapse:collapse;font-size:11px;">
       <thead>
@@ -6793,11 +6861,16 @@ function rValoracion(){
         </tr>
       </tbody>
     </table></div>
+    </div>
   </div>
 
   <!-- PRECIO OBJETIVO POR ESCENARIO (todos a la vez) -->
   <div class="card" style="margin-bottom:10px;">
-    <div class="ctitle">Precio objetivo ${co.pY[0]}–${co.pY[4]} por escenario</div>
+    <div class="sec-fold" onclick="toggleSec('val-pe')" style="margin-bottom:${peOpen?'8px':'0'};">
+      <div class="ctitle" style="margin:0;">Precio objetivo ${co.pY[0]}–${co.pY[4]} por escenario</div>
+      <span class="sec-chev" id="chev-val-pe">${peOpen?'▲':'▼'}</span>
+    </div>
+    <div id="body-val-pe" style="display:${peOpen?'block':'none'};">
     <div style="position:relative;height:240px;margin-bottom:8px;"><canvas id="c-pt"></canvas></div>
     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;">
       <thead><tr style="background:${_dm()?'#1c2333':'#f7f6f3'};"><th style="text-align:left;padding:6px 10px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);">Escenario</th><th style="text-align:center;padding:5px 6px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--border);">Múltiplo EV/FCF</th>${co.pY.map(y=>`<th style="text-align:center;padding:5px 6px;color:#2563eb;font-weight:600;border-bottom:2px solid var(--border);">${y}E</th>`).join('')}<th style="text-align:center;padding:5px 6px;font-weight:600;color:#1e3a5f;border-bottom:2px solid var(--border);background:${_dm()?'#0c1832':'#eff6ff'};">CAGR 5Y</th></tr></thead>
@@ -6809,12 +6882,17 @@ function rValoracion(){
         return`<tr style="background:${sc.bg};"><td style="padding:6px 10px;font-weight:700;color:${sc.c};border-left:4px solid ${sc.c};">${sc.l}</td><td style="text-align:center;padding:5px 6px;font-weight:700;color:${sc.c};">${sc.evf}x</td>${tgts.map((v,i)=>{const up=(v-price)/price*100;return`<td style="text-align:center;padding:5px 4px;"><div style="font-size:12px;font-weight:700;color:${up>15?'#16a34a':up>0?'#2563eb':up>-15?'#d97706':'#dc2626'};">${curSymG()}${N(v)}</div><div style="font-size:9px;color:${up>=0?'#16a34a':'#dc2626'};">${up>=0?'+':''}${up.toFixed(0)}%</div></td>`;}).join('')}<td style="text-align:center;padding:5px 8px;font-weight:600;color:${c5>15?'#16a34a':c5>10?'#d97706':'#dc2626'};background:${_dm()?'rgba(0,0,0,.25)':'rgba(255,255,255,.5)'};">${c5>0?'+':''}${c5.toFixed(1)}%</td></tr>`;
       }).join('')}</tbody>
     </table></div>
+    </div>
   </div>
 
   <!-- RETORNO OBJETIVO -->
   <div style="margin-bottom:10px;">
     <div class="card" style="padding:12px 14px;">
-      <div class="ctitle">Precio de compra para retorno objetivo</div>
+      <div class="sec-fold" onclick="toggleSec('val-ro')" style="margin-bottom:${roOpen?'10px':'0'};">
+        <div class="ctitle" style="margin:0;">Precio de compra para retorno objetivo</div>
+        <span class="sec-chev" id="chev-val-ro">${roOpen?'▲':'▼'}</span>
+      </div>
+      <div id="body-val-ro" style="display:${roOpen?'block':'none'};">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:5px;background:#fff7e6;border:1.5px solid #f59e0b;border-radius:8px;padding:5px 10px;">
           <input type="number" value="${ret}" id="ni-ret" style="width:45px;font-size:18px;font-weight:600;color:#1e3a5f;border:none;background:transparent;outline:none;text-align:center;" oninput="ret=+this.value;recalc()"/>
@@ -6829,12 +6907,18 @@ function rValoracion(){
         <div><div style="font-size:9px;color:var(--muted);text-transform:uppercase;margin-bottom:2px;">Comprar a no más de (EV/FCF, ${hor}a)</div><div id="ret-price" style="font-size:22px;font-weight:600;color:#1e3a5f;">${curSymG()}${N(priceForRet)}</div></div>
         <div style="text-align:right;"><div style="font-size:9px;color:var(--muted);margin-bottom:2px;">vs precio actual</div><div id="ret-diff" style="font-size:18px;font-weight:600;color:${cu(diffRet)};">${diffRet>=0?'+':''}${diffRet.toFixed(0)}%</div></div>
       </div>
+      </div>
     </div>
   </div>
 
   <div class="card" style="margin-bottom:10px;">
-    <div class="ctitle">CAGR esperado por precio de compra — Escenario base</div>
+    <div class="sec-fold" onclick="toggleSec('val-cb')" style="margin-bottom:${cbOpen?'8px':'0'};">
+      <div class="ctitle" style="margin:0;">CAGR esperado por precio de compra — Escenario base</div>
+      <span class="sec-chev" id="chev-val-cb">${cbOpen?'▲':'▼'}</span>
+    </div>
+    <div id="body-val-cb" style="display:${cbOpen?'block':'none'};">
     <div style="overflow-x:auto;"><table class="ptbl"><thead><tr><th style="text-align:left;">Precio entrada</th>${co.pY.map(y=>`<th style="text-align:center;">→ ${y}</th>`).join('')}</tr></thead><tbody>${bps.map(bp=>`<tr style="background:${bp===Math.round(price)?co.color+'0d':''}"><td style="font-weight:${bp===Math.round(price)?'700':'400'};color:${bp===Math.round(price)?co.color:'var(--sub)'};">${curSymG()}${N(bp)}${bp===Math.round(price)?` <span style="font-size:9px;font-weight:700;background:${co.color}18;padding:1px 5px;border-radius:8px;color:${co.color};">ACTUAL</span>`:''}</td>${pts.map((t,i)=>{const c=((Math.pow(Math.max(t.avg,1)/Math.max(bp,1),1/(i+1))-1)*100);return`<td style="text-align:center;font-weight:700;color:${c>20?'#16a34a':c>15?'#16a34a':c>10?'#d97706':c>5?'#d97706':'#dc2626'}">${c.toFixed(1)}%</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
+    </div>
   </div>
 
   <!-- IS MODEL — ALWAYS OPEN, COLLAPSIBLE -->
@@ -7505,7 +7589,7 @@ function rDatosAnalisis(){
      return`<div class="card" style="margin-bottom:10px;">
      <div class="sec-fold" onclick="toggleSec('dan-moat')">
        <div class="ctitle" style="margin:0;display:flex;align-items:center;gap:8px;">Foso competitivo (MOAT) <span data-tip="moat" onclick="event.stopPropagation()" style="cursor:pointer;font-size:9px;font-weight:600;color:#0891b2;border:1px solid #0891b255;border-radius:10px;padding:2px 8px;">¿qué es? ⓘ</span></div>
-       <span class="sec-chev" id="chev-dan-moat">${mOpen?'▲ ocultar':'▼ mostrar'}</span>
+       <span class="sec-chev" id="chev-dan-moat">${mOpen?'▲':'▼'}</span>
      </div>
      <div id="body-dan-moat" style="display:${mOpen?'block':'none'};margin-top:${mOpen?'8px':'0'};">
      <div style="display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;">
@@ -7517,7 +7601,7 @@ function rDatosAnalisis(){
        <div style="min-width:0;">
          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer;margin-bottom:3px;" onclick="toggleSec('dan-moat-s')">
            <span style="font-size:9px;font-weight:700;color:#16a34a;text-transform:uppercase;letter-spacing:.04em;">Fortalezas del foso (${strong.length+mid.length})</span>
-           <span class="sec-chev" id="chev-dan-moat-s">${sOpen?'▲ ocultar':'▼ mostrar'}</span>
+           <span class="sec-chev" id="chev-dan-moat-s">${sOpen?'▲':'▼'}</span>
          </div>
          <div id="body-dan-moat-s" style="display:${sOpen?'block':'none'};">
          ${strong.map(row).join('')}
@@ -7526,7 +7610,7 @@ function rDatosAnalisis(){
          </div>
          ${weak.length?`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer;margin:7px 0 3px;" onclick="toggleSec('dan-moat-w')">
            <span style="font-size:9px;font-weight:700;color:#dc2626;text-transform:uppercase;letter-spacing:.04em;">Puntos más débiles (${weak.length})</span>
-           <span class="sec-chev" id="chev-dan-moat-w">${wOpen?'▲ ocultar':'▼ mostrar'}</span>
+           <span class="sec-chev" id="chev-dan-moat-w">${wOpen?'▲':'▼'}</span>
          </div>
          <div id="body-dan-moat-w" style="display:${wOpen?'block':'none'};">${weak.map(row).join('')}</div>`:''}
        </div>
@@ -7544,7 +7628,7 @@ function rDatosAnalisis(){
      return`<div class="card" style="margin-bottom:10px;">
        <div class="sec-fold" onclick="toggleSec('dan-proj')">
          <div class="ctitle" style="margin:0;">Proyección de ventas y EBIT${hasProjD?' <span style="font-size:9px;font-weight:600;color:var(--muted);">tu Excel / consenso de analistas</span>':''}</div>
-         <span class="sec-chev" id="chev-dan-proj">${pOpen?'▲ ocultar':'▼ mostrar'}</span>
+         <span class="sec-chev" id="chev-dan-proj">${pOpen?'▲':'▼'}</span>
        </div>
        <div id="body-dan-proj" style="display:${pOpen?'block':'none'};margin-top:${pOpen?'8px':'0'};">
        <div style="position:relative;height:220px;"><canvas id="c-dan-proj"></canvas></div>
@@ -7556,7 +7640,7 @@ function rDatosAnalisis(){
    ${(()=>{_danItems=[];return blocks.map(b=>{const bOpen=_secOpen(b.id,true);return`<div class="card" style="margin-bottom:10px;">
      <div class="sec-fold" onclick="toggleSec('${b.id}')">
        <div class="ctitle" style="margin:0;">${b.title}<span style="font-size:9px;font-weight:600;color:var(--muted);background:#f0ede8;padding:2px 7px;border-radius:8px;white-space:nowrap;">hoja ${b.sheet}</span></div>
-       <span class="sec-chev" id="chev-${b.id}">${bOpen?'▲ ocultar':'▼ mostrar'}</span>
+       <span class="sec-chev" id="chev-${b.id}">${bOpen?'▲':'▼'}</span>
      </div>
      <div id="body-${b.id}" class="dan-grid" style="display:${bOpen?'grid':'none'};margin-top:${bOpen?'8px':'0'};">
      ${b.items.map(it=>{const m=stM[it.status];
@@ -7594,7 +7678,7 @@ function rDatosAnalisis(){
    <div class="card">
      <div class="sec-fold" onclick="toggleSec('danhist')">
        <div class="ctitle" style="margin:0;">Histórico completo ${co.years[0]}–${co.years[9]} <span style="font-weight:600;color:var(--muted);font-size:10px;">10 métricas</span></div>
-       <span class="sec-chev" id="chev-danhist">${_secOpen('danhist',false)?'▲ ocultar':'▼ mostrar'}</span>
+       <span class="sec-chev" id="chev-danhist">${_secOpen('danhist',false)?'▲':'▼'}</span>
      </div>
    <div id="body-danhist" style="display:${_secOpen('danhist',false)?'block':'none'};overflow-x:auto;margin-top:${_secOpen('danhist',false)?'8px':'0'};"><table class="htbl"><thead><tr><th style="text-align:left;min-width:90px;">Métrica</th>${co.years.map(y=>`<th style="text-align:right;">${y}</th>`).join('')}</tr></thead><tbody>${[{l:"Ventas ("+curSymG()+"M)",d:co.sales,c:"#2563eb",f:v=>curSymG()+N(v)},{l:"EBITDA ("+curSymG()+"M)",d:co.ebitda,c:"#b45309",f:v=>curSymG()+N(v)},{l:"EBIT ("+curSymG()+"M)",d:co.ebit,c:"#d97706",f:v=>curSymG()+N(v)},{l:"FCF ("+curSymG()+"M)",d:co.fcf,c:"#16a34a",f:v=>curSymG()+N(v)},{l:"EPS ("+curSymG()+")",d:co.eps,c:"#d97706",f:v=>curSymG()+N(v,2)},{l:"FCF/Acc ("+curSymG()+")",d:co.fcfps,c:"#16a34a",f:v=>curSymG()+N(v,2)},{l:"Mg. EBITDA",d:co.ebitdaM,c:"#b45309",f:v=>v!=null?P(v):'—'},{l:"Mg. FCF",d:co.fcfM,c:"#16a34a",f:v=>v!=null?P(v):'—'},{l:"ROIC (%)",d:co.roic,c:"#b45309",f:v=>v!=null?P(v):'—'},{l:"Deuda Neta",d:co.netDebt,c:"#dc2626",f:v=>curSymG()+N(v)}].map(row=>`<tr style="border-bottom:1px solid ${_dm()?'#2a3a52':'#f0ede8'};"><td style="color:${row.c};font-weight:700;padding:5px 8px;">${row.l}</td>${row.d.map((v,i)=>`<td style="text-align:right;padding:5px 8px;color:${i===row.d.length-1?row.c:'var(--sub)'};font-weight:${i===row.d.length-1?'700':'400'}">${row.f(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
@@ -7607,10 +7691,15 @@ function rTesis(){
   const hitos=tesisHitos(coKeyOf(co));
   const EST={pendiente:{c:'var(--muted)',i:'○',t:'Pendiente'},cumpliendo:{c:'var(--green)',i:'●',t:'Cumpliéndose'},roto:{c:'var(--red)',i:'✕',t:'Roto'}};
   const rotos=hitos.filter(h=>h.estado==='roto').length;
+  const hOpen=_secOpen('tes-hitos',true), tOpen=_secOpen('tes-ia',true);
   return`<div class="card" style="margin-bottom:12px;">
-    <div class="ctitle" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <div class="sec-fold" onclick="toggleSec('tes-hitos')" style="margin-bottom:${hOpen?'0':'0'};">
+      <div class="ctitle" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;flex:1;">
       Qué tiene que pasar para que esto funcione
-      <button class="cart-chip" onclick="addHito()">+ Añadir hito</button></div>
+      <button class="cart-chip" onclick="event.stopPropagation();addHito()">+ Añadir hito</button></div>
+      <span class="sec-chev" id="chev-tes-hitos">${hOpen?'▲':'▼'}</span>
+    </div>
+    <div id="body-tes-hitos" style="display:${hOpen?'block':'none'};margin-top:8px;">
     ${hitos.length?hitos.map((h,i)=>`<div style="display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-top:${i?'1px solid var(--border)':'none'};">
         <span style="cursor:pointer;color:${EST[h.estado].c};font-size:14px;line-height:1.3;flex-shrink:0;" title="Pulsa para cambiar de estado" onclick="cycleHito(${i})">${EST[h.estado].i}</span>
         <div style="flex:1;min-width:0;">
@@ -7621,13 +7710,21 @@ function rTesis(){
       </div>`).join('')
       :`<div style="font-size:11.5px;color:var(--sub);line-height:1.55;">Escribe dos o tres condiciones comprobables, con número y plazo. Al revisarlas cada trimestre sabrás si la tesis sigue viva o si ya se rompió — que es lo que de verdad decide cuándo vender.</div>`}
     ${rotos?`<div style="margin-top:9px;padding:8px 12px;background:color-mix(in srgb,var(--red) 10%,transparent);border:1px solid color-mix(in srgb,var(--red) 35%,transparent);border-radius:9px;font-size:11.5px;color:var(--red);font-weight:600;">${rotos} hito(s) roto(s): la tesis original ya no se sostiene tal como la escribiste. Revísala antes de añadir más capital.</div>`:''}
+    </div>
   </div>
-  <div class="card"><div class="ctitle">Tesis de Inversión — Generada por IA (Claude)</div>
+  <div class="card">
+    <div class="sec-fold" onclick="toggleSec('tes-ia')" style="margin-bottom:${tOpen?'8px':'0'};">
+      <div class="ctitle" style="margin:0;">Tesis de Inversión — Generada por IA (Claude)</div>
+      <span class="sec-chev" id="chev-tes-ia">${tOpen?'▲':'▼'}</span>
+    </div>
+    <div id="body-tes-ia" style="display:${tOpen?'block':'none'};">
   <p style="font-size:12px;color:var(--sub);margin-bottom:11px;line-height:1.65;">Claude analiza todos los datos financieros incluyendo Reverse DCF, Calidad FCF y Stress Test para generar una tesis estructurada.</p>
   <div class="params-row">${[{l:"Empresa",v:co.name},{l:"Precio",v:curSymG()+N(price)},{l:"Veredicto",v:vd.verdict+" ("+vd.totalScore+"/100)"},{l:"MOAT",v:(vd.moat.overall==null?'sin evaluar':vd.moat.overall+"/100")},{l:"Implícito",v:rev.impliedG+"% vs hist "+rev.historicalFCFCagr+"%"},{l:"FCF Quality",v:quality.label},{l:"Stress DCF",v:curSymG()+N(stress.stressedDCF)+" ("+stress.impact+"%impact)"}].map(p=>`<span class="ptag">${p.l}: <strong style="color:${_dm()?'#e2e8f0':'#1a1814'}">${p.v}</strong></span>`).join('')}</div>
   <button class="aibtn" id="t-btn" onclick="genTesis()">✍️ Generar Tesis de Inversión</button>
   <div id="t-out" class="aiout" style="display:none;"></div>
-  <div style="margin-top:9px;padding:9px 13px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:11px;color:#92400e;">Esta tesis es generada por IA con carácter exclusivamente informativo. No constituye asesoramiento financiero.</div></div>`;
+  <div style="margin-top:9px;padding:9px 13px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:11px;color:#92400e;">Esta tesis es generada por IA con carácter exclusivamente informativo. No constituye asesoramiento financiero.</div>
+    </div>
+  </div>`;
 }
 // ═══════════════════════════════════════════════════════════════════
 // CHARTS
@@ -10281,7 +10378,7 @@ function renderCrossCompare(){
   el.innerHTML=`<div class="card">
     <div class="sec-fold" onclick="toggleSec('cross')">
       <div class="sec-title-big" style="margin:0;">🔀 Comparativa entre tus empresas <span style="font-weight:600;color:var(--muted);font-size:10px;">¿cuál es la mejor que puedo comprar hoy?</span></div>
-      <span class="sec-chev" id="chev-cross">${open?'▲ ocultar':'▼ mostrar'}</span>
+      <span class="sec-chev" id="chev-cross">${open?'▲':'▼'}</span>
     </div>
     <div id="body-cross" style="display:${open?'block':'none'};margin-top:${open?'10px':'0'};">
       <div style="overflow-x:auto;"><table class="cartera-tbl" style="min-width:860px;">
@@ -10376,7 +10473,7 @@ function renderStyleCompare(){
     .map(([s,n])=>n+' '+s).join(', ');
   el.innerHTML=`<div class="card">
     <div onclick="toggleGvCompare()" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;cursor:pointer;user-select:none;${gvOpen?'margin-bottom:10px;':''}">
-      <div class="sec-title-big" style="margin:0;">⚖️ Growth vs Value — comparador de la cartera <span style="font-weight:600;color:var(--muted);">${gvSummary}</span> <span id="gv-chevron" style="font-size:9px;color:var(--muted);">${gvOpen?'▲ ocultar':'▼ mostrar'}</span></div>
+      <div class="sec-title-big" style="margin:0;">⚖️ Growth vs Value — comparador de la cartera <span style="font-weight:600;color:var(--muted);">${gvSummary}</span> <span class="sec-chev" id="gv-chevron">${gvOpen?'▲':'▼'}</span></div>
       <span style="display:flex;gap:6px;flex-wrap:wrap;">
         <span onclick="event.stopPropagation();showGvHelp()" style="cursor:pointer;font-size:9px;color:#2563eb;border:1px solid #2563eb55;border-radius:10px;padding:2px 8px;font-weight:700;">¿Qué significan las métricas? ⓘ</span>
         <span onclick="event.stopPropagation();showTip('estilo',this)" style="cursor:pointer;font-size:9px;color:#2563eb;border:1px solid #2563eb55;border-radius:10px;padding:2px 8px;font-weight:700;">¿Cómo se clasifica? ⓘ</span>
@@ -10505,7 +10602,7 @@ function toggleGvCompare(){
   if(!body) return;
   const open=body.style.display==='none';
   body.style.display=open?'block':'none';
-  if(chev) chev.textContent=open?'▲ ocultar':'▼ mostrar';
+  if(chev) chev.textContent=open?'▲':'▼';
   body.parentElement.querySelector('[onclick^="toggleGvCompare"]').style.marginBottom=open?'10px':'0';
   localStorage.setItem('vi_gv_open',open?'1':'0');
 }
@@ -10530,7 +10627,7 @@ function toggleSec(id){
   const open=!wasOpen;
   try{localStorage.setItem('vi_sec_'+id,open?'1':'0');}catch(e){}
   if(body){ body.style.display=open?((body.classList.contains('today-grid')||body.classList.contains('dan-grid'))?'grid':'block'):'none'; body.style.marginTop=open?'10px':'0'; }
-  if(chev) chev.textContent=open?'▲ ocultar':'▼ mostrar';
+  if(chev) chev.textContent=open?'▲':'▼';
   // Si la sección abierta trae el mapa de valoración, estaba oculta (display:none ⇒ ancho 0) cuando
   // se pintó, así que los carriles no se pudieron calcular entonces — se recalculan ahora que mide.
   if(open&&body&&body.querySelector('.val-track-outer')) requestAnimationFrame(_valFixAllDotRows);
@@ -10541,7 +10638,7 @@ function _restoreFold(id){
   if(!_secOpen(id,false)) return;
   const body=document.getElementById('body-'+id), chev=document.getElementById('chev-'+id);
   if(body){ body.style.display=body.classList.contains('today-grid')?'grid':'block'; body.style.marginTop='10px'; }
-  if(chev) chev.textContent='▲ ocultar';
+  if(chev) chev.textContent='▲';
 }
 // ── Plegado de las dos listas de la cartera (invertidas / en seguimiento) ──
 function carteraGrupoAbierto(gid){
@@ -11008,7 +11105,7 @@ function renderPortfolioSummary(precomputed){
   el.innerHTML=`<div class="pf-head">
       <div class="sec-fold" style="flex:1;" onclick="toggleSec('resumen')">
         <div class="dash-sec-title" style="margin:0;">Resumen de mi cartera ${resumenChip}</div>
-        <span class="sec-chev" id="chev-resumen">${open?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-resumen">${open?'▲':'▼'}</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
         <span style="font-size:9.5px;color:var(--muted);font-weight:600;">Divisa base</span>
@@ -11249,7 +11346,7 @@ function renderTodayPanel(rows){
     return `<div class="today-col">
       <div class="sec-fold" onclick="toggleSec('${id}')">
         <div class="today-t" style="border-color:${color};margin-bottom:0;">${title} <span style="font-weight:700;color:var(--muted);">${list.length}</span><span>±7% o más en 5 sesiones</span></div>
-        <span class="sec-chev" id="chev-${id}">${wOpen?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-${id}">${wOpen?'▲':'▼'}</span>
       </div>
       <div id="body-${id}" style="display:${wOpen?'block':'none'};margin-top:${wOpen?'6px':'0'};">
         ${list.length?list.map(r=>item(r,(r.m.weeklyPct>=0?'+':'')+r.m.weeklyPct.toFixed(1)+'%',color)).join(''):`<div class="today-empty">${vacio}</div>`}
@@ -11307,7 +11404,7 @@ function renderTodayPanel(rows){
     return `<div class="today-col${wide?' news-wide':''}">
       <div class="sec-fold" onclick="toggleSec('${id}')">
         <div class="today-t" style="border-color:var(--blue);margin-bottom:0;">${title} <span style="font-weight:700;color:var(--muted);">${count}</span><span>${sub}</span></div>
-        <span class="sec-chev" id="chev-${id}">${fOpen?'▲ ocultar':'▼ mostrar'}</span>
+        <span class="sec-chev" id="chev-${id}">${fOpen?'▲':'▼'}</span>
       </div>
       <div id="body-${id}" style="display:${fOpen?'block':'none'};margin-top:${fOpen?'6px':'0'};">${bodyHtml}</div>
     </div>`;
@@ -11339,7 +11436,7 @@ function renderTodayPanel(rows){
   el.innerHTML=`<div class="card" style="padding:10px 14px;">
     <div class="sec-fold" onclick="toggleSec('today')">
       <div class="dash-sec-title" style="margin:0;">Qué mirar hoy <span style="font-weight:600;color:var(--muted);font-size:10px;">${totalItems} señal${totalItems===1?'':'es'}</span></div>
-      <span class="sec-chev" id="chev-today">${open?'▲ ocultar':'▼ mostrar'}</span>
+      <span class="sec-chev" id="chev-today">${open?'▲':'▼'}</span>
     </div>
     <div id="body-today" style="display:${open?'block':'none'};margin-top:${open?'10px':'0'};">
       ${valMapHtml}
