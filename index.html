@@ -6410,7 +6410,7 @@ function rGraficos(){
   <div class="card"><div class="ctitle">ROIC vs WACC (${co.wacc}%) — Creación de valor</div><div style="${H}"><canvas id="c-roic"></canvas></div><div class="chart-note">Verde = ROIC > WACC (crea valor) · Rojo = destruye valor</div></div>
   <div class="card"><div class="ctitle">💹 Múltiplos históricos — EV/FCF y PER</div><div style="${H}"><canvas id="c-mult"></canvas></div><div class="chart-note">Línea punteada = mediana histórica</div></div>
   <div class="card"><div class="ctitle">FCF vs ROIC</div><div style="${H}"><canvas id="c-fvr"></canvas></div><div class="chart-note">FCF en ${curSymG()}M (barras, eje izq) · ROIC % vs WACC (línea, eje der)${hasProj?' · "e" = proyección FCF':''}</div></div>
-  <div class="card"><div class="ctitle">Costes % sobre ventas</div><div style="${H}"><canvas id="c-costes"></canvas></div><div class="chart-note">Reparto de cada ${curSymG()}1 de ventas entre costes operativos, amortización (D&A) y margen EBIT</div></div>
+  <div class="card"><div class="ctitle">Costes % sobre ventas</div><div style="${H}"><canvas id="c-costes"></canvas></div><div class="chart-note">${((co.grossProfit||[]).filter(v=>v!=null).length>=3&&(((co.sga||[]).filter(v=>v!=null).length>=3)||((co.rnd||[]).filter(v=>v!=null).length>=3)))?'Reparto de cada '+curSymG()+'1 de ventas: coste de ventas, SG&A, I+D, otros operativos, amortización (D&A) y margen EBIT':'Reparto de cada '+curSymG()+'1 de ventas entre costes operativos, amortización (D&A) y margen EBIT'}</div></div>
   <div class="card"><div class="ctitle">Asignación de capital (FCF)</div><div style="${H}">${hasCapAlloc?'<canvas id="c-capalloc"></canvas>':'<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:11.5px;text-align:center;padding:0 14px;">Añade las filas opcionales <b>CapEx</b> y/o <b>Dividendos</b> en la hoja "2.FCF" de tu Excel para ver aquí a qué dedica la empresa su FCF.</div>'}</div>${hasCapAlloc?`<div class="chart-note">${curSymG()}M por año · "Resto" = recompras + variación de caja (no desglosado en tu hoja)</div>`:''}</div>`;
 }
 
@@ -7652,17 +7652,43 @@ function buildCharts(tab){
     }
     // Costes % sobre ventas — desglosa 100% de ventas en costes operativos (antes D&A), D&A y margen EBIT
     // (siempre disponible: solo usa ebitdaM/ebitM). Si la hoja trae Gross Profit, se añade el COGS real.
+    // Si ADEMÁS trae SG&A y/o I+D (filas propias solo del pegado bruto de TIKR, "7.TIKR_IS"), el
+    // bloque único "Costes operativos" se desglosa en COGS / SG&A / I+D / Otros — mismo total, más detalle.
     const c6=document.getElementById('c-costes');
     if(c6){
-      const opEx=co.ebitdaM.map(v=>v!=null?+(100-v).toFixed(1):null);
-      const da=co.ebitdaM.map((v,i)=>(v!=null&&co.ebitM[i]!=null)?+(v-co.ebitM[i]).toFixed(1):null);
-      const datasetsC=[
-        {label:'Costes operativos (antes D&A)',data:opEx,backgroundColor:'#dc262680',borderColor:'#dc2626',borderWidth:1.5,stack:'s'},
-        {label:'D&A',data:da,backgroundColor:'#d9770680',borderColor:'#d97706',borderWidth:1.5,stack:'s'},
-        {label:'Margen EBIT',data:co.ebitM,backgroundColor:'#16a34a80',borderColor:'#16a34a',borderWidth:1.5,stack:'s'}
-      ];
       const hasGP=(co.grossProfit||[]).filter(v=>v!=null).length>=3;
-      if(hasGP) datasetsC.push({type:'line',label:'Coste de ventas (COGS) %',data:co.sales.map((s,i)=>(s>0&&co.grossProfit[i]!=null)?+(100-co.grossProfit[i]/s*100).toFixed(1):null),borderColor:'#7c3aed',backgroundColor:'#7c3aed',borderWidth:2,pointRadius:2,tension:.3,order:0});
+      const hasSGA=(co.sga||[]).filter(v=>v!=null).length>=3;
+      const hasRnD=(co.rnd||[]).filter(v=>v!=null).length>=3;
+      const da=co.ebitdaM.map((v,i)=>(v!=null&&co.ebitM[i]!=null)?+(v-co.ebitM[i]).toFixed(1):null);
+      let datasetsC;
+      if(hasGP&&(hasSGA||hasRnD)){
+        const cogsM=co.sales.map((s,i)=>(s>0&&co.grossProfit[i]!=null)?+(100-co.grossProfit[i]/s*100).toFixed(1):null);
+        const sgaM=co.sales.map((s,i)=>(s>0&&co.sga?.[i]!=null)?+(co.sga[i]/s*100).toFixed(1):null);
+        const rndM=co.sales.map((s,i)=>(s>0&&co.rnd?.[i]!=null)?+(co.rnd[i]/s*100).toFixed(1):null);
+        // Lo que no cuadra entre "100% - margen EBITDA" (coste operativo total, antes D&A) y
+        // COGS+SG&A+I+D conocidos — partidas menores (depreciación ya excluida, otros gastos...).
+        const otros=co.ebitdaM.map((v,i)=>{
+          if(v==null) return null;
+          const opexTot=100-v, known=(cogsM[i]||0)+(sgaM[i]||0)+(rndM[i]||0);
+          return +Math.max(0,opexTot-known).toFixed(1);
+        });
+        datasetsC=[
+          {label:'Coste de ventas (COGS)',data:cogsM,backgroundColor:'#7c3aed80',borderColor:'#7c3aed',borderWidth:1.5,stack:'s'},
+          ...(hasSGA?[{label:'SG&A (comercial y admin.)',data:sgaM,backgroundColor:'#2563eb80',borderColor:'#2563eb',borderWidth:1.5,stack:'s'}]:[]),
+          ...(hasRnD?[{label:'I+D',data:rndM,backgroundColor:'#0891b280',borderColor:'#0891b2',borderWidth:1.5,stack:'s'}]:[]),
+          {label:'Otros costes operativos',data:otros,backgroundColor:'#9a958e80',borderColor:'#9a958e',borderWidth:1.5,stack:'s'},
+          {label:'D&A',data:da,backgroundColor:'#d9770680',borderColor:'#d97706',borderWidth:1.5,stack:'s'},
+          {label:'Margen EBIT',data:co.ebitM,backgroundColor:'#16a34a80',borderColor:'#16a34a',borderWidth:1.5,stack:'s'}
+        ];
+      } else {
+        const opEx=co.ebitdaM.map(v=>v!=null?+(100-v).toFixed(1):null);
+        datasetsC=[
+          {label:'Costes operativos (antes D&A)',data:opEx,backgroundColor:'#dc262680',borderColor:'#dc2626',borderWidth:1.5,stack:'s'},
+          {label:'D&A',data:da,backgroundColor:'#d9770680',borderColor:'#d97706',borderWidth:1.5,stack:'s'},
+          {label:'Margen EBIT',data:co.ebitM,backgroundColor:'#16a34a80',borderColor:'#16a34a',borderWidth:1.5,stack:'s'}
+        ];
+        if(hasGP) datasetsC.push({type:'line',label:'Coste de ventas (COGS) %',data:co.sales.map((s,i)=>(s>0&&co.grossProfit[i]!=null)?+(100-co.grossProfit[i]/s*100).toFixed(1):null),borderColor:'#7c3aed',backgroundColor:'#7c3aed',borderWidth:2,pointRadius:2,tension:.3,order:0});
+      }
       charts.costes=new Chart(c6,{type:'bar',data:{labels:co.years,datasets:datasetsC},options:{...baseOpts,plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10}}},scales:{x:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>v+'%'},suggestedMax:100,min:0}}}});
     }
     // Asignación de capital (FCF) — solo si la hoja trae CapEx y/o Dividendos (filas opcionales de "2.FCF");
@@ -12117,6 +12143,22 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
     const m=String(v).match(/\b(19[89]\d|20\d{2})\b/);
     return m?+m[1]:null;
   };
+  // Respaldo: si una fila "opcional" no está en las hojas curadas (1.IS/2.FCF/3.ROIC/4.Valoracion)
+  // porque no es una partida propia de la plantilla, pero el alumno ha pegado los estados
+  // financieros brutos de TIKR en las hojas 7 (IS), 8 (BS) o 9 (CF) — paso "opcional" de la
+  // plantilla — el dato real puede estar ahí. Se alinea por AÑO, no por columna: esas hojas
+  // pueden traer menos columnas que "1.IS" (sin proyección) o una columna "LTM" extra al final.
+  const _fromTikrByYear=(sheetName,label)=>{
+    const sheet=gs(sheetName);
+    if(!sheet) return null;
+    const row=findRow(sheet,label);
+    if(!row) return null;
+    const hdrRow=sheet.find(r=>r&&r.slice(1).filter(c=>_parseYrPlausible(c)).length>=5);
+    if(!hdrRow) return null;
+    const hdrYears=hdrRow.map(_parseYrPlausible);
+    const out=_years.map(y=>{ const idx=hdrYears.indexOf(y); return idx>0?toNum(row[idx]):null; });
+    return out.filter(v=>v!=null).length>=3?out:null;
+  };
   // Antes bastaba con que la columna B fuera un número 2000-2100 para dar por buena la fila de
   // cabecera — cualquier fila de DATOS cuyo primer valor cayera en ese rango (un precio, una
   // capitalización...) se colaba como si fueran los años, y _parseYr sacaba 4 cifras cualquiera
@@ -12213,37 +12255,39 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   // CapEx suele venir en negativo (salida de caja): se guarda en positivo
   const capex=nums(capexRow,1,10).map(v=>v==null?null:Math.abs(v));
   const cfo=nums(cfoRow,1,10);
-  const sbc=nums(sbcRow,1,10).map(v=>v==null?null:Math.abs(v));
+  let sbc=nums(sbcRow,1,10).map(v=>v==null?null:Math.abs(v));
   const workingCap=nums(wcRow,1,10);
   // Impuestos: pueden venir como 0.21 o como 21 → se normaliza a porcentaje
   const _taxRaw=nums(_firstRow(is,TAX_LBL)||_firstRow(valS,TAX_LBL),1,10);
   const taxRate=_taxRaw.map(v=>v==null?null:(Math.abs(v)<=1?+(v*100).toFixed(1):+v.toFixed(1)));
-  const dividends=nums(_firstRow(fcfS,DIV_LBL)||_firstRow(is,DIV_LBL),1,10).map(v=>v==null?null:Math.abs(v));
+  let dividends=nums(_firstRow(fcfS,DIV_LBL)||_firstRow(is,DIV_LBL),1,10).map(v=>v==null?null:Math.abs(v));
   let grossProfit=nums(_firstRow(is,GP_LBL),1,10);
-  // Fallback: "1.IS" no trae una fila de Beneficio bruto (no es una partida de la plantilla
-  // curada) — pero si el alumno ha pegado el Income Statement de TIKR en "7.TIKR_IS" (paso
-  // "opcional" de la plantilla), esa hoja SÍ trae "Gross Profit" tal cual. Se alinea por AÑO,
-  // no por columna, porque esa pestaña puede traer menos columnas que "1.IS" (sin proyecciones).
-  if(grossProfit.filter(v=>v!=null).length<3){
-    const tikrIS=gs('7.TIKR_IS');
-    const gpRow=tikrIS&&findRow(tikrIS,'Gross Profit');
-    if(gpRow){
-      const hdrRow=tikrIS.find(r=>r&&r.slice(1).filter(c=>_parseYrPlausible(c)).length>=5);
-      const hdrYears=(hdrRow||[]).map(_parseYrPlausible);
-      const gp2=_years.map(y=>{ const idx=hdrYears.indexOf(y); return idx>0?toNum(gpRow[idx]):null; });
-      if(gp2.filter(v=>v!=null).length>=3) grossProfit=gp2;
-    }
-  }
+  // "1.IS" no trae Beneficio bruto (no es partida de la plantilla curada) → respaldo en "7.TIKR_IS".
+  if(grossProfit.filter(v=>v!=null).length<3) grossProfit=_fromTikrByYear('7.TIKR_IS','Gross Profit')||grossProfit;
   const investedCap=nums(_firstRow(roicS,IC_LBL)||_firstRow(valS,IC_LBL),1,10);
-  const totalDebt=nums(_firstRow(valS,DEBT_LBL)||_firstRow(roicS,DEBT_LBL),1,10);
-  const cashEq=nums(_firstRow(valS,CASH_LBL)||_firstRow(roicS,CASH_LBL),1,10);
-  const rnd=nums(_firstRow(is,RD_LBL),1,10).map(v=>v==null?null:Math.abs(v));
+  // "Total Debt" no suele estar como fila propia en "3.ROIC"/"4.Valoracion" (solo "Long-Term
+  // Debt"/"Short-Term Debt" por separado) → respaldo en "8.TIKR_BS", que sí la trae ya sumada.
+  let totalDebt=nums(_firstRow(valS,DEBT_LBL)||_firstRow(roicS,DEBT_LBL),1,10);
+  if(totalDebt.filter(v=>v!=null).length<3) totalDebt=_fromTikrByYear('8.TIKR_BS','Total Debt')||totalDebt;
+  let cashEq=nums(_firstRow(valS,CASH_LBL)||_firstRow(roicS,CASH_LBL),1,10);
+  if(cashEq.filter(v=>v!=null).length<3) cashEq=_fromTikrByYear('8.TIKR_BS','Cash And Equivalents')||cashEq;
+  let rnd=nums(_firstRow(is,RD_LBL),1,10).map(v=>v==null?null:Math.abs(v));
+  // "1.IS" no desglosa I+D (va dentro de "Gastos de Explotación") → respaldo en "7.TIKR_IS".
+  if(rnd.filter(v=>v!=null).length<3){ const r2=_fromTikrByYear('7.TIKR_IS','R&D Expenses'); if(r2) rnd=r2.map(v=>v==null?null:Math.abs(v)); }
+  // SG&A (gastos comerciales y administrativos): nunca está en ninguna hoja curada — solo en el
+  // pegado bruto de TIKR ("7.TIKR_IS"), si el alumno lo ha hecho. Habilita el desglose de costes
+  // (COGS/SG&A/I+D) en el gráfico "Costes % sobre ventas", antes solo un bloque genérico.
+  let sga=_fromTikrByYear('7.TIKR_IS','Selling General & Admin Expenses');
+  if(sga) sga=sga.map(v=>v==null?null:Math.abs(v));
+  if(sbc.filter(v=>v!=null).length<3){ const s2=_fromTikrByYear('9.TIKR_CF','Stock-Based Compensation'); if(s2) sbc=s2.map(v=>v==null?null:Math.abs(v)); }
+  if(dividends.filter(v=>v!=null).length<3){ const d2=_fromTikrByYear('9.TIKR_CF','Common Dividends Paid'); if(d2) dividends=d2.map(v=>v==null?null:Math.abs(v)); }
+  if(taxRate.filter(v=>v!=null).length<3){ const t2=_fromTikrByYear('7.TIKR_IS','Effective Tax Rate'); if(t2) taxRate.splice(0,10,...t2.map(v=>v==null?null:(Math.abs(v)<=1?+(v*100).toFixed(1):+v.toFixed(1)))); }
   // Inventario de lo que TU hoja aporta de verdad (para poder enseñarlo y no suponer de más)
   const _hay=a=>(a||[]).filter(v=>v!=null).length>=3;
   const camposHoja={capex:_hay(capex),cfo:_hay(cfo),sbc:_hay(sbc),workingCap:_hay(workingCap),
     taxRate:_hay(taxRate),dividends:_hay(dividends),grossProfit:_hay(grossProfit),
     investedCap:_hay(investedCap),totalDebt:_hay(totalDebt),cashEq:_hay(cashEq),rnd:_hay(rnd),
-    sharesHist:_hay(sharesHist)};
+    sga:_hay(sga),sharesHist:_hay(sharesHist)};
 
   // 3.ROIC
   const roicRow=findRow(roicS,'ROIC');
@@ -12329,7 +12373,7 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
     ticker,name,sector:sector||'',color:color||'#1e3a5f',driveUrl:driveUrl||'',
     importDate:new Date().toISOString(),
     price,shares,sharesHist,
-    capex,cfo,sbc,workingCap,taxRate,dividends,grossProfit,investedCap,totalDebt,cashEq,rnd,
+    capex,cfo,sbc,workingCap,taxRate,dividends,grossProfit,investedCap,totalDebt,cashEq,rnd,sga,
     camposHoja,
     isFinancial,ebt,roa:roaFin,roe:roeFin,debtEquity,bookValuePS,marketCapSnap,perLTM,perNTM,perObjetivo,buyPriceFor15,
     years:_years,
@@ -12379,7 +12423,7 @@ function buildDbEntryFromImport(r){
     shares:r.shares||1,sharesHist:r.sharesHist||[],price:r.price||0,equity:0,color:_color,
     capex:r.capex||[],cfo:r.cfo||[],sbc:r.sbc||[],workingCap:r.workingCap||[],
     taxRate:r.taxRate||[],dividends:r.dividends||[],grossProfit:r.grossProfit||[],
-    investedCap:r.investedCap||[],totalDebt:r.totalDebt||[],cashEq:r.cashEq||[],rnd:r.rnd||[],
+    investedCap:r.investedCap||[],totalDebt:r.totalDebt||[],cashEq:r.cashEq||[],rnd:r.rnd||[],sga:r.sga||[],
     camposHoja:r.camposHoja||{},
     isFinancial:!!r.isFinancial,ebt:r.ebt||[],roa:r.roa||[],roe:r.roe||[],debtEquity:r.debtEquity||[],
     bookValuePS:r.bookValuePS??null,marketCapSnap:r.marketCapSnap??null,
@@ -12540,7 +12584,7 @@ function _applyImportToDB(key,res){
     ['years','pY','pS','pEB','pF','pEPS','pND','pShares','shares','price','sales','ebitda','ebitdaM','ebit','ebitM','netIncome','eps','fcf','fcfM','fcfps','roic','netDebt','medEvFcf','medPER','medEvEbitda','medEvEbit','hEvF','hPER','hEvEbitda','hEvEbit',
      // Campos que el motor lee directamente de co.X/c.X (rentabilidad, caja/inversión, financieras)
      // y que antes se quedaban con el valor de fábrica aunque la hoja ya trajera uno nuevo.
-     'grossProfit','cfo','capex','sbc','workingCap','taxRate','dividends','investedCap','totalDebt','cashEq','rnd',
+     'grossProfit','cfo','capex','sbc','workingCap','taxRate','dividends','investedCap','totalDebt','cashEq','rnd','sga',
      'isFinancial','roa','roe','debtEquity','bookValuePS','perLTM','perNTM','perObjetivo','sharesHist'].forEach(f=>{
       const v=res[f];
       if(v==null) return;
