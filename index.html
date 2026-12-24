@@ -5872,7 +5872,7 @@ function rResumen(){
      main:()=>''+curSymG()+N(co.eps[9],2),
      pct_val:()=>pct(co.eps[9],co.eps[8]),
      pct_lbl:'YoY',
-     sub:()=>'CAGR 10Y '+P(cagr(co.eps[9],co.eps[0],9)),
+     sub:()=>'CAGR 10Y '+P(cagr(co.eps[9],co.eps[0],9))+' · PER ref. ~'+sectorRefFor(co).pervRef+'x',
      c:'#7c3aed',
      cu:'$',
      hist:()=>co.eps.slice(5),
@@ -6187,16 +6187,6 @@ function rResumen(){
       <div id="body-reskpis" style="display:${_secOpen('reskpis',true)?'block':'none'};">
       <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
         ${kpiHtml}
-      </div>
-      <!-- Benchmarks de sector (colapsable) -->
-      <div style="margin-top:8px;padding:8px 10px;background:${_dm()?'#1c2333':'#f7f6f3'};border-radius:8px;">
-        <div style="font-size:9px;font-weight:700;color:var(--muted);margin-bottom:4px;">📏 Referencias del sector (${co.sector})</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          ${[['CAGR ventas','>'+sectorRef.cagr+'%'],['FCF margen','>'+sectorRef.fcfMg+'%'],
-             ['EBITDA margen','>'+sectorRef.ebitdaMg+'%'],['ROIC','>'+sectorRef.roicRef+'%'],
-             ['PER ref.','~'+sectorRef.pervRef+'x'],['EV/FCF ref.','~'+sectorRef.evfRef+'x']
-          ].map(([k,v])=>`<span style="font-size:9px;color:var(--sub);"><b style="color:${_dm()?'#e2e8f0':'#1a1814'};">${k}:</b> ${v}</span>`).join(' · ')}
-        </div>
       </div>
       </div>
     </div>
