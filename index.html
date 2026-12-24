@@ -12177,7 +12177,10 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   const CAPEX_LBL=['Capital Expenditure','Capital Expenditures','CapEx','Capex','Inversiones en capital','Inversión en capital'];
   const TAX_LBL=['Effective Tax Rate','Tax Rate','Tipo impositivo','Tasa impositiva','Impuestos %'];
   const DIV_LBL=['Dividends Paid','Dividends','Dividendos','Dividendos pagados','Dividend per share','Dividendo por acción'];
-  const GP_LBL=['Gross Profit','Beneficio bruto','Margen bruto','Gross Margin'];
+  // Solo etiquetas de VALOR ABSOLUTO (€M): "Margen bruto"/"Gross Margin" suelen ser el % ya
+  // calculado, no el importe — si se buscaran aquí, se leería ese % como si fuera el beneficio
+  // bruto en millones (el margen lo calcula la propia app a partir de grossProfit/sales).
+  const GP_LBL=['Gross Profit','Beneficio bruto'];
   const IC_LBL=['Invested Capital','Capital Invertido','Capital invertido'];
   const DEBT_LBL=['Total Debt','Deuda total','Deuda Total'];
   const CASH_LBL=['Cash and Equivalents','Cash & Equivalents','Cash','Caja','Efectivo','Tesorería'];
