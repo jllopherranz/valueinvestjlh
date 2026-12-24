@@ -2829,7 +2829,7 @@ const cagr=(e,s,y)=>((Math.pow(Math.max(e,0.01)/Math.max(s,0.01),1/y)-1)*100);
 // Diferencia entre dos puntos de una serie (p.ej. ROIC hace 5 años vs ahora) que puede tener
 // huecos reales (año sin ratio calculable): null si falta cualquiera de los dos, en vez de que
 // null se cuele como 0 en la resta y de un "cayó/subió Xpp" fabricado contra un dato inexistente.
-const _diff=(a,b)=>(a!=null&&b!=null)?a-b:null;
+const _diff=(a,b)=>(a!=null&&b!=null)?+(a-b).toFixed(1):null;
 // Formatea una diferencia en puntos porcentuales ("+3pp"/"−5pp"), o "—" si _diff dio null —
 // para no reventar con .toFixed sobre null en las docenas de sitios que muestran estas tendencias.
 const _pp=v=>v!=null?((v>=0?'+':'')+v.toFixed(0)+'pp'):'—';
@@ -6283,7 +6283,7 @@ function rResumen(){
                 ].map(t=>`<span style="font-size:8px;font-weight:700;padding:2px 5px;border-radius:8px;background:${t.ok?'#f0fdf4':'#fef2f2'};color:${t.ok?'#16a34a':'#dc2626'};">${t.l}: ${t.v}</span>`).join('')}
               </div>
             </div>
-            <div style="display:flex;gap:3px;align-items:flex-end;height:36px;">${roicBars}</div>
+            <div style="display:flex;gap:3px;align-items:flex-end;margin-top:6px;">${roicBars}</div>
           </div>
         </div>
       </div>
