@@ -176,6 +176,9 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
 .htbl{width:100%;border-collapse:collapse;font-size:11px;}
 .htbl th,.htbl td{padding:5px 8px;border-bottom:1px solid var(--border);}
 .htbl th{font-weight:700;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+/* Columna de métrica fija: al desplazar la tabla en horizontal (típico en móvil, hay 10 años +
+   la columna de métrica) el nombre de la fila se queda visible en vez de desaparecer por la izda. */
+.htbl th:first-child,.htbl td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:2px 0 4px -2px rgba(0,0,0,.15);}
 .aibtn{padding:10px 20px;border-radius:10px;border:none;background:var(--navy);color:#fff;cursor:pointer;font-size:12px;font-weight:700;transition:all .2s;display:inline-flex;align-items:center;gap:8px;}
 .aibtn:hover{background:#2d5a9e;transform:translateY(-1px);box-shadow:0 4px 14px rgba(30,58,95,.3);}
 .aibtn:disabled{background:var(--muted);cursor:not-allowed;transform:none;box-shadow:none;}
