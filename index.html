@@ -12379,10 +12379,15 @@ function hydrateImportedIntoDB(){
     const k=localStorage.key(i);
     if(!k||!k.startsWith('vi_import_')) continue;
     const ticker=k.replace('vi_import_','');
-    if(DB[ticker]) continue; // de fábrica o ya presente
     const data=getImportedData(ticker);
     if(!data||!data.ticker) continue;
-    try{ DB[ticker]=buildDbEntryFromImport(data); }catch(e){ console.warn('No se pudo recuperar',ticker,e); }
+    try{
+      // Las plantillas sincronizadas con tu hoja siempre mandan sobre las cifras de fábrica:
+      // si ya existe en DB (empresa de las 9 de fábrica), se parchea con lo último guardado
+      // de tu importación en vez de dejarla con los datos genéricos hasta pulsar «Sincronizar».
+      if(DB[ticker]) _applyImportToDB(ticker,data);
+      else DB[ticker]=buildDbEntryFromImport(data);
+    }catch(e){ console.warn('No se pudo recuperar',ticker,e); }
   }
 }
 
@@ -12480,7 +12485,11 @@ async function importFromLink(){
 function _applyImportToDB(key,res){
   if(DB[key]){
     const d=DB[key];
-    ['years','pY','pS','pEB','pF','pEPS','pND','pShares','shares','price','sales','ebitda','ebitdaM','ebit','ebitM','netIncome','eps','fcf','fcfM','fcfps','roic','netDebt','medEvFcf','medPER','medEvEbitda','medEvEbit','hEvF','hPER','hEvEbitda','hEvEbit'].forEach(f=>{
+    ['years','pY','pS','pEB','pF','pEPS','pND','pShares','shares','price','sales','ebitda','ebitdaM','ebit','ebitM','netIncome','eps','fcf','fcfM','fcfps','roic','netDebt','medEvFcf','medPER','medEvEbitda','medEvEbit','hEvF','hPER','hEvEbitda','hEvEbit',
+     // Campos que el motor lee directamente de co.X/c.X (rentabilidad, caja/inversión, financieras)
+     // y que antes se quedaban con el valor de fábrica aunque la hoja ya trajera uno nuevo.
+     'grossProfit','cfo','capex','sbc','workingCap','taxRate','dividends','investedCap','totalDebt','cashEq','rnd',
+     'isFinancial','roa','roe','debtEquity','bookValuePS','perLTM','perNTM','perObjetivo','sharesHist'].forEach(f=>{
       const v=res[f];
       if(v==null) return;
       if(Array.isArray(v)&&!v.some(x=>x!=null)) return;
