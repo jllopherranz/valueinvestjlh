@@ -12104,6 +12104,19 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   // Años REALES leídos de la cabecera de 1.IS (cada empresa puede ir desfasada: NVIDIA reporta
   // hasta 2026 y proyecta 2027e-2031e; el resto hasta 2025 + 2026e-2030e). Antes estaban hardcodeados.
   const _parseYr=v=>{const m=String(v==null?'':v).match(/(\d{4})/);return m?+m[1]:null;};
+  // Como _parseYr, pero exige un año PLAUSIBLE (1980-2099) y entiende números de fecha de
+  // Excel (serial, días desde 1899-12-30) — usado para alinear por año la hoja bruta "7.TIKR_IS"
+  // (cabecera con fechas tipo "12/31/2017"), donde un 4-dígitos cualquiera no basta de fiar.
+  const _parseYrPlausible=v=>{
+    if(v==null) return null;
+    if(typeof v==='number'){
+      if(v>=1980&&v<=2099) return Math.round(v);
+      if(v>20000&&v<80000) return new Date(Date.UTC(1899,11,30)+v*86400000).getUTCFullYear();
+      return null;
+    }
+    const m=String(v).match(/\b(19[89]\d|20\d{2})\b/);
+    return m?+m[1]:null;
+  };
   // Antes bastaba con que la columna B fuera un número 2000-2100 para dar por buena la fila de
   // cabecera — cualquier fila de DATOS cuyo primer valor cayera en ese rango (un precio, una
   // capitalización...) se colaba como si fueran los años, y _parseYr sacaba 4 cifras cualquiera
@@ -12174,7 +12187,12 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   // Se buscan por varias etiquetas habituales; si no están, quedan a null y el
   // análisis lo dice en vez de rellenar con un valor por defecto.
   const _firstRow=(sheet,labels)=>{ for(const l of labels){ const r=findRow(sheet,l); if(r) return r; } return null; };
-  const CAPEX_LBL=['Capital Expenditure','Capital Expenditures','CapEx','Capex','Inversiones en capital','Inversión en capital'];
+  // "CapEx Mantenimiento" primero: en la plantilla v2026.3 la fila real con datos es
+  // "(-) CapEx Mantenimiento - en negativo", pero más abajo hay una fila de guía de la
+  // directiva "CapEx total" (vacía, sin rellenar) cuya etiqueta SÍ empieza por "capex" — y
+  // startsWith gana a includes en findRow(), así que la guía vacía ganaba a la fila real
+  // (que solo coincidía por "includes"). Buscando primero la etiqueta más específica se evita.
+  const CAPEX_LBL=['CapEx Mantenimiento','Capital Expenditure','Capital Expenditures','CapEx','Capex','Inversiones en capital','Inversión en capital'];
   const TAX_LBL=['Effective Tax Rate','Tax Rate','Tipo impositivo','Tasa impositiva','Impuestos %'];
   const DIV_LBL=['Dividends Paid','Dividends','Dividendos','Dividendos pagados','Dividend per share','Dividendo por acción'];
   // Solo etiquetas de VALOR ABSOLUTO (€M): "Margen bruto"/"Gross Margin" suelen ser el % ya
@@ -12201,7 +12219,21 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   const _taxRaw=nums(_firstRow(is,TAX_LBL)||_firstRow(valS,TAX_LBL),1,10);
   const taxRate=_taxRaw.map(v=>v==null?null:(Math.abs(v)<=1?+(v*100).toFixed(1):+v.toFixed(1)));
   const dividends=nums(_firstRow(fcfS,DIV_LBL)||_firstRow(is,DIV_LBL),1,10).map(v=>v==null?null:Math.abs(v));
-  const grossProfit=nums(_firstRow(is,GP_LBL),1,10);
+  let grossProfit=nums(_firstRow(is,GP_LBL),1,10);
+  // Fallback: "1.IS" no trae una fila de Beneficio bruto (no es una partida de la plantilla
+  // curada) — pero si el alumno ha pegado el Income Statement de TIKR en "7.TIKR_IS" (paso
+  // "opcional" de la plantilla), esa hoja SÍ trae "Gross Profit" tal cual. Se alinea por AÑO,
+  // no por columna, porque esa pestaña puede traer menos columnas que "1.IS" (sin proyecciones).
+  if(grossProfit.filter(v=>v!=null).length<3){
+    const tikrIS=gs('7.TIKR_IS');
+    const gpRow=tikrIS&&findRow(tikrIS,'Gross Profit');
+    if(gpRow){
+      const hdrRow=tikrIS.find(r=>r&&r.slice(1).filter(c=>_parseYrPlausible(c)).length>=5);
+      const hdrYears=(hdrRow||[]).map(_parseYrPlausible);
+      const gp2=_years.map(y=>{ const idx=hdrYears.indexOf(y); return idx>0?toNum(gpRow[idx]):null; });
+      if(gp2.filter(v=>v!=null).length>=3) grossProfit=gp2;
+    }
+  }
   const investedCap=nums(_firstRow(roicS,IC_LBL)||_firstRow(valS,IC_LBL),1,10);
   const totalDebt=nums(_firstRow(valS,DEBT_LBL)||_firstRow(roicS,DEBT_LBL),1,10);
   const cashEq=nums(_firstRow(valS,CASH_LBL)||_firstRow(roicS,CASH_LBL),1,10);
