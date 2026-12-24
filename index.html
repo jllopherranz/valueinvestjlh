@@ -110,10 +110,22 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .dan-tile-val{font-size:12px;font-weight:700;margin-top:5px;line-height:1.3;min-height:31px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .dan-tile-yoy{font-size:10px;font-weight:700;margin-top:2px;min-height:14px;}
 .dan-tile-chart{margin-top:7px;height:36px;}
+.dan-tile-bench{display:none;font-size:9.5px;color:var(--muted);margin-top:2px;}
 /* Móvil: con minmax(150,180) solo cabía 1 columna y sobraba hueco a la derecha — se fuerzan
    2 columnas iguales (o 1 en pantallas muy estrechas) para aprovechar el ancho. */
 @media(max-width:600px){.dan-grid{grid-template-columns:repeat(2,1fr);}}
 @media(max-width:340px){.dan-grid{grid-template-columns:1fr;}}
+/* PC: en móvil las tarjetas ya se veían bien, pero en pantallas anchas sobraba espacio —
+   tarjetas y gráfico más grandes, y se muestra el listón de referencia (ya calculado, antes
+   solo visible al tocar la tarjeta) debajo del YoY. */
+@media(min-width:1000px){
+  .dan-grid{grid-template-columns:repeat(auto-fit,minmax(220px,260px));gap:14px;}
+  .dan-tile{padding:14px 16px;}
+  .dan-tile-lbl{font-size:11px;}
+  .dan-tile-val{font-size:15px;min-height:36px;}
+  .dan-tile-chart{height:56px;margin-top:9px;}
+  .dan-tile-bench{display:block;}
+}
 /* ── NEW: Reverse DCF + Stress + FCF Quality cards ── */
 .rev-dcf-card{background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);border:1.5px solid #f59e0b;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
 .stress-card{background:linear-gradient(135deg,#fef2f2 0%,#fee2e2 100%);border:1.5px solid #f87171;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
@@ -7670,6 +7682,7 @@ function rDatosAnalisis(){
          </div>
          <div class="dan-tile-val" style="color:${_dm()?'#e2e8f0':'#1a1814'};">${it.value}</div>
          <div class="dan-tile-yoy" style="color:${yoyCol};">${yoyTxt?yoyTxt+' vs año anterior':''}</div>
+         ${it.bench?`<div class="dan-tile-bench">Ref: <b style="color:#16a34a;">${it.bench}</b></div>`:''}
          <div class="dan-tile-chart">${chartHtml}</div>
        </div>`;}).join('')}
      </div>
