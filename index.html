@@ -1609,6 +1609,12 @@ const DB={
     // en negativo"): 2017-2025 coincide con la Depreciación de cada año; 2026 (15.355) es un salto
     // fuerte frente a esa pauta (Depreciación 2026 = 2.355) — tal cual viene de su hoja, sin corregir.
     capex:[119,144,233,356,486,611,845,894,1271,15355],
+    // Cambio neto en caja real (hoja 2.FCF, fila "Net Change in Cash") — lo que sube/baja la caja
+    // del banco cada año tras TODO (operar, invertir y financiar), no solo el FCF.
+    netChangeCash:[1170,2236,-3220,10114,-10049,1143,1399,3891,1309,2016],
+    // CapEx de Expansión real (hoja 2.FCF, fila "CapEx Expansión", que viene como % del FCF en la
+    // plantilla): importe = ese % × el FCF de cada año.
+    capexExp:[50,447,367,133,642,365,988,175,1965,3687],
     pY:[2027,2028,2029,2030,2031],pS:[391712,551922,670585,791290,933722],
     pEB:[263687,369327,448732,524756,619213],pF:[188904,267837,340407,401430,473476],
     pEPS:[8.91,12.35,15.11,17.76,21.07],pND:[-107428,-183056,-279176,-392526,-526220],
@@ -7523,6 +7529,12 @@ function rDatosAnalisis(){
   // se usaban para otros gráficos derivados) — igual de opcionales que Beneficio bruto.
   const hasCFO=(co.cfo||[]).filter(v=>v!=null).length>=3;
   const hasCapexSeries=(co.capex||[]).filter(v=>v!=null).length>=3;
+  // Caja real (cambio neto en caja) y CapEx de Expansión: igual de opcionales, dependen de que
+  // tu hoja traiga esas filas (ver parseExcelData / nota CLAUDE.md).
+  const hasNetChgCash=(co.netChangeCash||[]).filter(v=>v!=null).length>=3;
+  const hasCapexExp=(co.capexExp||[]).filter(v=>v!=null).length>=3;
+  const ncc9=hasNetChgCash?co.netChangeCash[9]:null;
+  const capexExp9=hasCapexExp?co.capexExp[9]:null;
   const s=sectorRefFor(co);   // listones de sector — para comentarios reales con cifras, no genéricos
   // "Retorno esperado 5Y" es una foto de hoy (no hay un año a año que contar), así que en vez de
   // una serie histórica se visualiza de qué se compone: los 5 bloques de puntos del veredicto
@@ -7562,8 +7574,10 @@ function rDatosAnalisis(){
    {id:'danfcf',title:'💧 Caja, inversión y conversión',sheet:'2.FCF',items:[
      ...(hasCFO?[{icon:'🏦',label:'Flujo de caja operativo',value:''+curSymG()+N0(co.cfo[9])+'M',series:co.cfo,color:'#0d9488',status:co.cfo[9]>0?'pos':'neg',why:'La caja que genera el negocio antes de invertir en CapEx — el punto de partida del flujo de caja libre.',watch:'Flujo de caja libre = Flujo de caja operativo − CapEx. '+(co.cfo[9]>0?'Genera caja operativa de forma consistente.':'Vigila: el negocio no está generando caja operativa.'),bench:'positivo y creciente'}]:[]),
      ...(hasCapexSeries?[{icon:'🏗️',label:'CapEx',value:''+curSymG()+N0(co.capex[9])+'M',series:co.capex,color:'#b45309',status:cx!=null?(cx<5?'pos':cx<12?'warn':'neg'):'warn',why:'Inversión en activos fijos (fábricas, equipos, I+D capitalizado) para mantener o crecer el negocio.',watch:'Equivale al '+(cx!=null?cx+'%':'—')+' de las ventas.',bench:'eficiente según el sector'}]:[]),
+     ...(hasCapexExp?[{icon:'🚀',label:'CapEx de Expansión',value:''+curSymG()+N0(capexExp9)+'M'+(co.fcf[9]>0?' · '+(capexExp9/co.fcf[9]*100).toFixed(0)+'% del FCF':''),series:co.capexExp,color:'#7c3aed',status:(co.fcf[9]>0&&capexExp9/co.fcf[9]>1)?'neg':(co.fcf[9]>0&&capexExp9/co.fcf[9]>0.5?'warn':'pos'),why:'Lo que invierte para CRECER (nueva capacidad, fábricas, data centers, M&A) — a diferencia del CapEx de Mantenimiento, que solo sostiene lo que ya tiene.',watch:co.fcf[9]>0?('Supone el '+(capexExp9/co.fcf[9]*100).toFixed(0)+'% de su FCF de este año'+(capexExp9>co.fcf[9]?' — más de lo que genera: la expansión se está financiando con deuda o caja acumulada, no con la caja del año.':'.')):'Sin FCF positivo este año con el que compararlo.',bench:'según fase de crecimiento'}]:[]),
      {icon:'💧',label:'Flujo de caja libre',value:''+curSymG()+N0(co.fcf[9])+'M',series:co.fcf,color:'#16a34a',status:negFcf>=2?'neg':(co.fcf[9]>0?'pos':'warn'),why:'La caja real tras operar e invertir. Es lo único que paga dividendos, recompras y deuda.',watch:(negFcf>0?(negFcf+' año(s) con FCF negativo en la última década.'):('FCF positivo todos los años; margen actual '+P(co.fcfM[9])+'.'))+spinCaveat,bench:'positivo y creciente'},
      {icon:'🪙',label:'FCF por acción',value:curSymG()+N(co.fcfps[9],2),series:co.fcfps,color:'#16a34a',status:negFcf>=2?'neg':(co.fcf[9]>0?'pos':'warn'),why:'El FCF repartido entre acciones — compáralo con el EPS: si el FCF/acc. es menor, el beneficio contable no se está convirtiendo del todo en caja.',watch:'FCF/acción '+curSymG()+N(co.fcfps[9],2)+' vs EPS '+curSymG()+N(co.eps[9],2)+': '+(co.fcfps[9]>=co.eps[9]?'convierte el beneficio en caja real (o más).':'convierte menos caja que beneficio contable — vigila la calidad del beneficio.'),bench:'creciente'},
+     ...(hasNetChgCash?[{icon:'💵',label:'Caja real (cambio neto)',value:(ncc9>=0?'+':'')+curSymG()+N0(ncc9)+'M',series:co.netChangeCash,color:ncc9>=0?'#16a34a':'#dc2626',status:ncc9>=0?'pos':'warn',why:'Lo que sube o baja REALMENTE la caja del banco ese año, tras operar, invertir (incluido el CapEx de expansión) y financiar (recompras, dividendos, deuda) — mucho más completo que el FCF.',watch:'FCF de este año: '+curSymG()+N0(co.fcf[9])+'M, pero la caja '+(ncc9>=0?'subió solo ':'bajó ')+curSymG()+N0(Math.abs(ncc9))+'M — la diferencia se fue en CapEx de expansión, recompras, dividendos o deuda.',bench:'positivo (o explicado por inversión en crecer)'}]:[]),
      {icon:'💎',label:'Conversión de beneficio en caja',value:(q.ratio*100).toFixed(0)+'% · '+q.label,series:convSeries,color:q.color,status:q.ratio>=0.85?'pos':q.ratio>=0.7?'warn':'neg',why:'Cuánto del beneficio contable se convierte en caja real. Si es bajo, el beneficio es "de papel".',watch:'FCF medio 5Y '+curSymG()+N(q.totalFCF)+'M vs beneficio medio 5Y '+curSymG()+N(q.totalNI)+'M → conversión del '+(q.ratio*100).toFixed(0)+'%.',bench:'>85%'},
      ...(cx!=null?[{icon:'🔨',label:'CapEx / Ingresos',value:cx+'%'+(cxIsProj?' (proy.)':''),series:cxSeries,color:'#b45309',status:cx<5?'pos':cx<12?'warn':'neg',why:'Cuánto reinvierte en activos para operar. Bajo = negocio "ligero" que retiene más caja.'+(cxIsProj?' Tu Excel no trae el CapEx histórico (fila opcional en 2.FCF) — este % es el supuesto de la proyección a 5 años, no un dato medido.':''),watch:(cxIsProj?'Supuesto de proyección (no CapEx real medido): ':'')+(cx>=12?('CapEx del '+cx+'% de las ventas — capital intensivo; mira si esa inversión se refleja luego en ROIC/FCF.'):('CapEx del '+cx+'% de las ventas — negocio ligero en activos.')),bench:'<5%'}]:[])
    ]},
@@ -12447,15 +12461,29 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   const CFO_LBL=['Cash from Operations','Cash Flow from Operations','Operating Cash Flow','Flujo de caja operativo','Caja de operaciones'];
   const SBC_LBL=['Stock-Based Compensation','Stock Based Compensation','Share-Based Compensation','SBC','Retribución en acciones','Remuneración en acciones'];
   const WC_LBL=['Working Capital','Capital circulante','Fondo de maniobra'];
+  // "Net Change in Cash" (cambio neto en caja): el importe REAL que sube o baja la caja del banco
+  // ese año, tras operaciones + inversión TOTAL (incluido el CapEx de expansión) + financiación
+  // (recompras, dividendos, deuda) — mucho más amplio que el FCF. Es absoluto (€M) y SU SIGNO
+  // importa (puede bajar aunque el negocio vaya bien, p.ej. si invierte fuerte en crecer), así
+  // que no se le aplica Math.abs() como al resto de filas de coste.
+  const NET_CHG_CASH_LBL=['Net Change in Cash','Cambio neto en caja','Variación neta de caja','Cambio en caja'];
+  // "CapEx Expansión": en la plantilla v2026.3 viene SOLO como % del FCF (sección "Asignación de
+  // capital"), no como importe — se multiplica por el FCF de ese año para tener el € absoluto.
+  const CAPEX_EXP_PCT_LBL=['CapEx Expansión','CapEx Expansion','Expansion CapEx','CapEx de expansión'];
   const capexRow=_firstAbsRow(fcfS,CAPEX_LBL)||_firstAbsRow(is,CAPEX_LBL);
   const cfoRow  =_firstRow(fcfS,CFO_LBL);
   const sbcRow  =_firstRow(fcfS,SBC_LBL)||_firstRow(is,SBC_LBL);
   const wcRow   =_firstRow(valS,WC_LBL)||_firstRow(fcfS,WC_LBL);
+  const netChgCashRow=_firstRow(fcfS,NET_CHG_CASH_LBL);
+  const capexExpPctRow=_firstRow(fcfS,CAPEX_EXP_PCT_LBL);
   // CapEx suele venir en negativo (salida de caja): se guarda en positivo
   const capex=nums(capexRow,1,10).map(v=>v==null?null:Math.abs(v));
   const cfo=nums(cfoRow,1,10);
   let sbc=nums(sbcRow,1,10).map(v=>v==null?null:Math.abs(v));
   const workingCap=nums(wcRow,1,10);
+  const netChangeCash=nums(netChgCashRow,1,10);
+  const capexExpPct=nums(capexExpPctRow,1,10);
+  const capexExp=capexExpPct.map((f,i)=>(f!=null&&fcf[i]!=null)?Math.round(Math.abs(f)*fcf[i]):null);
   // Impuestos: pueden venir como 0.21 o como 21 → se normaliza a porcentaje
   const _taxRaw=nums(_firstRow(is,TAX_LBL)||_firstRow(valS,TAX_LBL),1,10);
   const taxRate=_taxRaw.map(v=>v==null?null:(Math.abs(v)<=1?+(v*100).toFixed(1):+v.toFixed(1)));
@@ -12486,7 +12514,7 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   const camposHoja={capex:_hay(capex),cfo:_hay(cfo),sbc:_hay(sbc),workingCap:_hay(workingCap),
     taxRate:_hay(taxRate),dividends:_hay(dividends),grossProfit:_hay(grossProfit),
     investedCap:_hay(investedCap),totalDebt:_hay(totalDebt),cashEq:_hay(cashEq),rnd:_hay(rnd),
-    sga:_hay(sga),sharesHist:_hay(sharesHist)};
+    sga:_hay(sga),sharesHist:_hay(sharesHist),netChangeCash:_hay(netChangeCash),capexExp:_hay(capexExp)};
 
   // 3.ROIC
   const roicRow=findRow(roicS,'ROIC');
@@ -12572,7 +12600,7 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
     ticker,name,sector:sector||'',color:color||'#1e3a5f',driveUrl:driveUrl||'',
     importDate:new Date().toISOString(),
     price,shares,sharesHist,
-    capex,cfo,sbc,workingCap,taxRate,dividends,grossProfit,investedCap,totalDebt,cashEq,rnd,sga,
+    capex,cfo,sbc,workingCap,taxRate,dividends,grossProfit,investedCap,totalDebt,cashEq,rnd,sga,netChangeCash,capexExp,
     camposHoja,
     isFinancial,ebt,roa:roaFin,roe:roeFin,debtEquity,bookValuePS,marketCapSnap,perLTM,perNTM,perObjetivo,buyPriceFor15,
     years:_years,
@@ -12784,7 +12812,8 @@ function _applyImportToDB(key,res){
      // Campos que el motor lee directamente de co.X/c.X (rentabilidad, caja/inversión, financieras)
      // y que antes se quedaban con el valor de fábrica aunque la hoja ya trajera uno nuevo.
      'grossProfit','cfo','capex','sbc','workingCap','taxRate','dividends','investedCap','totalDebt','cashEq','rnd','sga',
-     'isFinancial','roa','roe','debtEquity','bookValuePS','perLTM','perNTM','perObjetivo','sharesHist'].forEach(f=>{
+     'isFinancial','roa','roe','debtEquity','bookValuePS','perLTM','perNTM','perObjetivo','sharesHist',
+     'netChangeCash','capexExp'].forEach(f=>{
       const v=res[f];
       if(v==null) return;
       if(Array.isArray(v)&&!v.some(x=>x!=null)) return;
