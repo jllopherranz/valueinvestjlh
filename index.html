@@ -12407,6 +12407,27 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   // Se buscan por varias etiquetas habituales; si no están, quedan a null y el
   // análisis lo dice en vez de rellenar con un valor por defecto.
   const _firstRow=(sheet,labels)=>{ for(const l of labels){ const r=findRow(sheet,l); if(r) return r; } return null; };
+  // Como findRow(), pero descarta filas de RATIO (p.ej. "CapEx Mantenimiento / Ventas", en tanto
+  // por uno) para no confundirlas con la fila de IMPORTE ABSOLUTO (€M) que buscamos aquí. La
+  // plantilla v2026.3 trae "CapEx Mantenimiento / Ventas" ANTES que "(-) CapEx Mantenimiento - en
+  // negativo": ambas empiezan por "capex mantenimiento", startsWith gana a includes en findRow(),
+  // así que se colaba el ratio (0,01–0,07) como si fueran millones — CapEx salía casi en $0M.
+  const _isRatioRow=t=>/\/|%/.test(t);
+  const _findAbsRow=(data,label)=>{
+    if(!data) return null;
+    const lc=label.trim().toLowerCase();
+    let starts=null,has=null;
+    for(let i=0;i<data.length;i++){
+      const c=data[i]?.[0]; if(!c) continue;
+      const t=String(c).trim().toLowerCase();
+      if(_isRatioRow(t)) continue;
+      if(t===lc) return data[i];
+      if(starts===null&&t.startsWith(lc)) starts=data[i];
+      if(has===null&&t.includes(lc)) has=data[i];
+    }
+    return starts||has;
+  };
+  const _firstAbsRow=(sheet,labels)=>{ for(const l of labels){ const r=_findAbsRow(sheet,l); if(r) return r; } return null; };
   // "CapEx Mantenimiento" primero: en la plantilla v2026.3 la fila real con datos es
   // "(-) CapEx Mantenimiento - en negativo", pero más abajo hay una fila de guía de la
   // directiva "CapEx total" (vacía, sin rellenar) cuya etiqueta SÍ empieza por "capex" — y
@@ -12426,7 +12447,7 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   const CFO_LBL=['Cash from Operations','Cash Flow from Operations','Operating Cash Flow','Flujo de caja operativo','Caja de operaciones'];
   const SBC_LBL=['Stock-Based Compensation','Stock Based Compensation','Share-Based Compensation','SBC','Retribución en acciones','Remuneración en acciones'];
   const WC_LBL=['Working Capital','Capital circulante','Fondo de maniobra'];
-  const capexRow=_firstRow(fcfS,CAPEX_LBL)||_firstRow(is,CAPEX_LBL);
+  const capexRow=_firstAbsRow(fcfS,CAPEX_LBL)||_firstAbsRow(is,CAPEX_LBL);
   const cfoRow  =_firstRow(fcfS,CFO_LBL);
   const sbcRow  =_firstRow(fcfS,SBC_LBL)||_firstRow(is,SBC_LBL);
   const wcRow   =_firstRow(valS,WC_LBL)||_firstRow(fcfS,WC_LBL);
