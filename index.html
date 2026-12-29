@@ -6821,7 +6821,7 @@ function rValoracion(){
 
   <!-- MÚLTIPLOS OBJETIVO + ESCENARIOS -->
   <div class="card" style="margin-bottom:10px;">
-    <div class="sec-fold" onclick="toggleSec('val-mt')" style="margin-bottom:${mtOpen?'0':'0'};">
+    <div class="sec-fold" onclick="toggleSec('val-mt')" style="margin-bottom:0;">
       <div class="ctitle" style="margin:0;">Múltiplos objetivo — Escenarios</div>
       <span class="sec-chev" id="chev-val-mt">${mtOpen?'▲':'▼'}</span>
     </div>
@@ -7537,8 +7537,11 @@ function rDatosAnalisis(){
   const cumFcf5Total=cumFcf5[cumFcf5.length-1];
   // Caja real (cambio neto en caja) y CapEx de Expansión: igual de opcionales, dependen de que
   // tu hoja traiga esas filas (ver parseExcelData / nota CLAUDE.md).
-  const hasNetChgCash=(co.netChangeCash||[]).filter(v=>v!=null).length>=3;
-  const hasCapexExp=(co.capexExp||[]).filter(v=>v!=null).length>=3;
+  // Exigimos también dato en el año más reciente (índice 9): con ≥3 años en el resto de la serie
+  // pero sin ese año, "ncc9"/"capexExp9" saldrían null y, como "null>=0" es true en JS, la tarjeta
+  // se pintaría en verde con "+0" como si no hubiera cambiado, en vez de no mostrarse.
+  const hasNetChgCash=co.netChangeCash&&co.netChangeCash[9]!=null&&(co.netChangeCash||[]).filter(v=>v!=null).length>=3;
+  const hasCapexExp=co.capexExp&&co.capexExp[9]!=null&&(co.capexExp||[]).filter(v=>v!=null).length>=3;
   const ncc9=hasNetChgCash?co.netChangeCash[9]:null;
   const capexExp9=hasCapexExp?co.capexExp[9]:null;
   const s=sectorRefFor(co);   // listones de sector — para comentarios reales con cifras, no genéricos
@@ -7548,9 +7551,9 @@ function rDatosAnalisis(){
   const vdBreakdown=()=>{
     const comp=[{l:'Retorno',v:Math.max(vd.retScore,0),max:30,c:'#2563eb'},
       {l:'MOAT',v:Math.max(vd.moatScore??0,0),max:25,c:'#7c3aed'},
-      {l:'ROIC',v:Math.max(vd.roicScore??0,0),max:18,c:'#b45309'},
-      {l:'Coherencia',v:Math.max(vd.cohScore,0),max:15,c:'#0d9488'},
-      {l:'MdS',v:Math.max(vd.mdsScore,0),max:12,c:'#16a34a'}];
+      {l:'ROIC',v:Math.max(vd.roicScore??0,0),max:20,c:'#b45309'},
+      {l:'Coherencia',v:Math.max(vd.cohScore,0),max:5,c:'#0d9488'},
+      {l:'MdS',v:Math.max(vd.mdsScore,0),max:20,c:'#16a34a'}];
     const rest=Math.max(0,100-vd.totalScore);
     const segs=comp.map(c=>`<div style="flex:${Math.max(c.v,0.4)} 0 0;background:${c.c};height:100%;" title="${c.l} ${c.v}/${c.max}"></div>`).join('');
     return`<div style="display:flex;align-items:center;height:36px;width:100%;"><div style="display:flex;height:18px;border-radius:5px;overflow:hidden;width:100%;">${segs}${rest>0?`<div style="flex:${rest} 0 0;background:${_dm()?'#263142':'#e2e6ec'};height:100%;"></div>`:''}</div></div>`;
@@ -7595,7 +7598,7 @@ function rDatosAnalisis(){
    ]},
    {id:'danval',title:'💰 Balance y valoración',sheet:'4.Valoracion',items:[
      {icon:'🏆',label:'EV/FCF actual vs mediana',value:evfcfAct+'x vs '+Math.round(med5evf)+'x'+(multPrem!=null?' ('+(multPrem>=0?'+':'')+multPrem+'%)':''),series:co.hEvF,color:multPrem!=null&&multPrem<=0?'#16a34a':'#dc2626',status:multPrem==null?'warn':multPrem<=0?'pos':multPrem<=20?'warn':'neg',why:'Cómo de caro cotiza hoy frente a su propia media histórica.',watch:(multPrem>20?('Prima del '+multPrem+'% sobre tu propia mediana ('+Math.round(med5evf)+'x): el mercado descuenta bastante optimismo.'):('A '+(multPrem>=0?'+':'')+multPrem+'% de tu propia mediana ('+Math.round(med5evf)+'x).'))+' Frente al sector (EV/FCF '+s.evfRef+'x), tu múltiplo actual ('+evfcfAct+'x) está '+((evfcfAct-s.evfRef)>=0?'+':'')+(evfcfAct-s.evfRef).toFixed(1)+'x.',bench:'≤ mediana',sectorField:'evfRef',sectorValue:evfcfAct,sectorUnit:'x',sectorInvert:true},
-     {icon:'📈',label:'Retorno esperado 5Y',value:(vd.cagr5e>=0?'+':'')+vd.cagr5e+'%/año',customSpark:vdBreakdown(),color:cagrColor(vd.cagr5e),status:vd.cagr5e>=12?'pos':vd.cagr5e>=6?'warn':'neg',why:'Rentabilidad anualizada estimada hasta tu objetivo promedio 5Y. Es el componente principal del veredicto.',watch:'Compuesto del veredicto: Retorno '+vd.retScore+'/30 + MOAT '+(vd.moatScore??'—')+'/25 + ROIC '+(vd.roicScore??'—')+'/18 + Coherencia '+vd.cohScore+'/15 + MdS '+vd.mdsScore+'/12 = '+vd.totalScore+'/100.',bench:'>12%/año'},
+     {icon:'📈',label:'Retorno esperado 5Y',value:(vd.cagr5e>=0?'+':'')+vd.cagr5e+'%/año',customSpark:vdBreakdown(),color:cagrColor(vd.cagr5e),status:vd.cagr5e>=12?'pos':vd.cagr5e>=6?'warn':'neg',why:'Rentabilidad anualizada estimada hasta tu objetivo promedio 5Y. Es el componente principal del veredicto.',watch:'Compuesto del veredicto: Retorno '+vd.retScore+'/30 + MOAT '+(vd.moatScore??'—')+'/25 + ROIC '+(vd.roicScore??'—')+'/20 + Coherencia '+vd.cohScore+'/5 + MdS '+vd.mdsScore+'/20 = '+vd.totalScore+'/100.',bench:'>12%/año'},
      {icon:'🛡️',label:'Margen de seguridad (1Y)',value:(vd.msBase>=0?'+':'')+vd.msBase+'%',color:potColor(vd.msBase),status:vd.msBase>=15?'pos':vd.msBase>=-5?'warn':'neg',why:'Distancia entre el precio y tu precio justo del próximo año. Colchón ante errores.',watch:'Precio actual '+curSymG()+N(price,2)+' vs precio justo 1Y '+curSymG()+N(vd.fairBase)+'.',bench:'>15%'},
      {icon:'🏦',label:'Deuda neta',value:(co.netDebt[9]<0?'Caja neta ':'')+curSymG()+N0(Math.abs(co.netDebt[9]))+'M',series:co.netDebt.map(v=>v!=null?-v:null),color:'#1e3a5f',status:dd<1?'pos':dd<2.5?'warn':'neg',why:'Deuda financiera total menos la caja disponible. Negativa = posición de caja neta, un "fortín" para cuando el ciclo se complica.',watch:'Equivale a '+dd.toFixed(1)+'x el EBITDA anual ('+curSymG()+N0(co.ebitda[9])+'M).',bench:'caja neta ideal'},
      {icon:'🏦',label:'Deuda neta / EBITDA',value:(co.netDebt[9]<0?'Caja neta · ':'')+dd.toFixed(1)+'x',series:co.netDebt.map(v=>v!=null?-v:null),color:'#1e3a5f',status:dd<1?'pos':dd<2.5?'warn':'neg',why:'Solvencia. En cíclicas (como STX) la deuda alta es letal cuando el ciclo cae.',watch:dd>=2.5?('Apalancamiento de '+dd.toFixed(1)+'x, por encima del umbral cómodo (<2.5x) — vigila si el ciclo se complica.'):(co.netDebt[9]<0?('Caja neta de '+curSymG()+N0(Math.abs(co.netDebt[9]))+'M — sin apalancamiento.'):('Apalancamiento de '+dd.toFixed(1)+'x, dentro de rango manejable.')),bench:'<1x · caja neta ideal'},
@@ -7742,7 +7745,7 @@ function rTesis(){
   const rotos=hitos.filter(h=>h.estado==='roto').length;
   const hOpen=_secOpen('tes-hitos',true), tOpen=_secOpen('tes-ia',true);
   return`<div class="card" style="margin-bottom:12px;">
-    <div class="sec-fold" onclick="toggleSec('tes-hitos')" style="margin-bottom:${hOpen?'0':'0'};">
+    <div class="sec-fold" onclick="toggleSec('tes-hitos')" style="margin-bottom:0;">
       <div class="ctitle" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;flex:1;">
       Qué tiene que pasar para que esto funcione
       <button class="cart-chip" onclick="event.stopPropagation();addHito()">+ Añadir hito</button></div>
@@ -12495,7 +12498,7 @@ function parseExcelData(arrayBuffer,ticker,name,sector,color,driveUrl){
   const workingCap=nums(wcRow,1,10);
   const netChangeCash=nums(netChgCashRow,1,10);
   const capexExpPct=nums(capexExpPctRow,1,10);
-  const capexExp=capexExpPct.map((f,i)=>(f!=null&&fcf[i]!=null)?Math.round(Math.abs(f)*fcf[i]):null);
+  const capexExp=capexExpPct.map((f,i)=>(f!=null&&fcf[i]!=null)?Math.round(Math.abs(f)*Math.abs(fcf[i])):null);
   // Impuestos: pueden venir como 0.21 o como 21 → se normaliza a porcentaje
   const _taxRaw=nums(_firstRow(is,TAX_LBL)||_firstRow(valS,TAX_LBL),1,10);
   const taxRate=_taxRaw.map(v=>v==null?null:(Math.abs(v)<=1?+(v*100).toFixed(1):+v.toFixed(1)));
