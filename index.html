@@ -689,7 +689,7 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
 .cartera-ticker{font-size:9.5px;color:var(--muted);font-weight:600;margin-top:0;line-height:1.3;white-space:nowrap;}
 /* Nombre bajo el ticker en «Comparativa entre tus empresas» — recortado para que esa columna
    (fija a la izquierda al desplazar la tabla en móvil) no empuje el resto fuera de pantalla. */
-.cx-coname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;margin-top:1px;}
+.cx-coname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;margin-top:1px;font-size:10px;color:var(--muted);}
 /* Nombre de la fila en «Comparables» (columna Empresa, fija a la izquierda) — recortado para que
    un nombre largo (p.ej. "Constellation Software") no empuje el resto de múltiplos fuera de pantalla. */
 .cmp-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;display:inline-block;vertical-align:middle;}
@@ -805,7 +805,17 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
   .cartera-name-cell{display:flex;flex-direction:column-reverse;}
   .cartera-co-name{max-width:66px;font-size:8.5px;font-weight:600;color:var(--muted);}
   .cartera-ticker{font-size:13px;font-weight:800;color:var(--text);}
-  .cx-coname{max-width:70px;font-size:9px;}
+  /* «Comparativa entre tus empresas»: la columna Empresa va fija a la izquierda (ver
+     .cartera-tbl tr:not(.cart-grp) td:first-child) — cuanto más estrecha, más columnas de
+     métricas entran en pantalla antes de tener que desplazar la tabla. */
+  .cartera-tbl td.cx-name-td{padding:3px 4px !important;}
+  /* Ticker y pill de veredicto ya no caben uno junto al otro sin ensanchar la columna —
+     se apilan en vertical, así el ancho de la columna lo marca el más ancho de los tres
+     (normalmente el nombre, 52px), no la suma de ticker+pill en horizontal. */
+  .cx-ticker-row{flex-direction:column;align-items:flex-start !important;gap:1px;}
+  .cx-ticker{font-size:11px !important;}
+  .verd-pill-sm{font-size:7px !important;padding:1px 4px !important;}
+  .cx-coname{max-width:52px !important;font-size:8.5px !important;}
   .cart-escala{font-size:6.5px !important;padding:0 3px !important;margin-left:2px !important;}
   .c-sub{font-size:8.5px !important;}
   .c-sub2{font-size:7.5px !important;margin-left:3px !important;}
@@ -10446,12 +10456,12 @@ function renderCrossCompare(){
           ${th('peg','PEG')}${th('moat','MOAT')}${th('fiab','Fiab.','Qué parte del análisis sale de tu Excel')}
         </tr></thead>
         <tbody>${rows.map(r=>`<tr style="cursor:pointer;" onclick="setView('analysis');setTimeout(()=>{if(DB['${r.key}'])switchCo('${r.key}');},60);">
-          <td style="padding:5px 8px;">
-            <div style="display:flex;align-items:center;gap:5px;">
-              <span style="font-weight:700;color:${r.color};">${r.key}</span>
+          <td class="cx-name-td" style="padding:5px 8px;">
+            <div class="cx-ticker-row" style="display:flex;align-items:center;gap:5px;">
+              <span class="cx-ticker" style="font-weight:700;color:${r.color};">${r.key}</span>
               ${r.verdict?`<span class="verd-pill-sm" style="background:${r.vcolor}15;color:${r.vcolor};">${r.verdict}</span>`:''}
             </div>
-            <div class="cx-coname" style="font-size:10px;color:var(--muted);">${shortCoName(r.name)}</div>
+            <div class="cx-coname">${shortCoName(r.name)}</div>
           </td>
           ${cell(r,'score',r.score)}
           ${cell(r,'cagr5',(r.cagr5>=0?'+':'')+r.cagr5+'%')}
