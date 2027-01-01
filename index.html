@@ -2715,6 +2715,31 @@ MELI:{exchange:'NASDAQ',
   lastQ:{label:'3T 2026',salesYoY:+45,epsYoY:+6.4,salesVal:'$10.750M',epsVal:'$8,83 (diluido)'},
   tvInterval:'W',
 },
+
+BAC:{exchange:'NYSE',
+  businessLines:[
+    {pct:40,name:'Consumer Banking',desc:'Banca minorista, tarjetas de crédito/débito y banca de pequeña empresa. $11.200M de ingresos en el 3T 2025 (+7% interanual).'},
+    {pct:22,name:'Global Wealth & Investment Management',desc:'Gestión de patrimonios vía Merrill y Private Bank. $6.300M de ingresos (+10% interanual).'},
+    {pct:22,name:'Global Markets',desc:'Trading y mercados (sales & trading). Ingresos de ~$6.200M, con sales & trading subiendo un 9% hasta ~$5.400M.'},
+    {pct:16,name:'Global Banking',desc:'Banca corporativa y de inversión. Comisiones de banca de inversión +43% interanual hasta más de $2.000M.'},
+  ],
+  descRich:`<strong class="ficha-keyword" style="border-color:#012169">Bank of America</strong> es el <strong>segundo banco de EE. UU. por activos</strong> (~$2,6 billones), por detrás de <strong class="ficha-keyword" style="border-color:#5a2d81">JPMorgan</strong> y por delante de Citigroup y Wells Fargo. Es un <strong>banco universal diversificado</strong> en cuatro negocios: banca minorista (Consumer Banking), gestión de patrimonios (<strong class="ficha-keyword" style="border-color:#012169">Merrill</strong> y Private Bank), banca de inversión (Global Banking) y mercados (Global Markets). El 3T 2025 mostró una <strong>reactivación clara de la banca de inversión</strong> (comisiones +43% interanual) y crecimiento del margen de intermediación neto (NII), con ingresos totales del grupo de $28.100M (+11% interanual) y beneficio neto de $8.500M (+31% el BPA). Mantiene una fuerte escala en banca digital (el asistente virtual <strong>Erica</strong> supera los mil millones de interacciones acumuladas), que reduce costes frente a la red de oficinas física.`,
+  position:'#2',positionLabel:'Banco universal diversificado — segundo banco de EE. UU. por activos',share:'~$2,6 billones en activos (detrás de JPMorgan, por delante de Citigroup y Wells Fargo)',
+  subsectors:[
+    {rank:'#2',sector:'Banca universal EE. UU. (activos totales)',share:'~$2,6 billones',note:'JPMorgan es el mayor banco de EE. UU. (~$4,4 billones en activos); Citigroup y Wells Fargo quedan por detrás de BAC'},
+    {rank:'Top 3',sector:'Gestión de patrimonios EE. UU. (vía Merrill)',share:'Entre los mayores gestores de patrimonio del país',note:'Compite con Morgan Stanley Wealth Management y la gestora de patrimonios de JPMorgan'},
+    {rank:'Bulge bracket',sector:'Banca de inversión global',share:'Entre los 4-5 mayores bancos de inversión del mundo por comisiones',note:'Compite con JPMorgan, Goldman Sachs, Morgan Stanley y Citigroup por mandatos de M&A y emisión de deuda/equity'},
+  ],
+  rival:{name:'JPMorgan Chase',ticker:'JPM',color:'#5a2d81',
+    why:['JPMorgan es el mayor banco de EE. UU. por activos (~$4,4 billones) y por capitalización bursátil, con más escala en prácticamente todos los negocios','JPMorgan sostiene una rentabilidad sobre el capital (ROE/ROTCE) consistentemente más alta que BAC, año tras año, gracias a su mayor diversificación de ingresos y eficiencia de costes','Ambos compiten de frente en banca de inversión, mercados y banca minorista en EE. UU. — BAC es el retador más cercano en activos, pero no en rentabilidad']},
+  catalysts:[
+    {icon:'📈',title:'Reactivación de la banca de inversión',color:'#16a34a',text:'Las comisiones de banca de inversión subieron un <strong>43% interanual</strong> hasta superar los $2.000M en el 3T 2025 — señal de que el mercado de M&A y salidas a bolsa vuelve a moverse tras varios años flojos.'},
+    {icon:'💰',title:'Recortes de tipos de la Fed y el margen de intermediación (NII)',color:'#2563eb',text:'Un ciclo de tipos a la baja reduce el coste de los depósitos más rápido de lo que caen los ingresos por intereses de sus préstamos e inversiones, lo que favorece su margen de intermediación neto tras varios trimestres de presión.'},
+    {icon:'🔄',title:'Recompras de acciones y dividendo',color:'#7c3aed',text:'Con ratios de capital (CET1) por encima de los mínimos regulatorios, BAC mantiene un ritmo constante de recompra de acciones y crecimiento del dividendo.'},
+  ],
+  risks:'<strong>Pérdidas no realizadas en su cartera de bonos "held-to-maturity"</strong> (un legado de las compras de deuda a tipos bajos en 2020-21) que siguen limitando su flexibilidad de balance si necesitara liquidez de forma inesperada · <strong>Normalización del crédito al consumo</strong> (morosidad de tarjetas) tras años de condiciones muy benignas · <strong>Exigencias de capital regulatorio</strong> (Basel III "endgame") todavía sin cerrar del todo, con riesgo de subir los requisitos mínimos de capital · <strong>Menor rentabilidad estructural que JPMorgan</strong>, su rival más directo en escala, lo que históricamente le ha valido un múltiplo de cotización inferior',
+  tvInterval:'W',
+},
 };
 
 // ── LOGOS ──
@@ -9322,6 +9347,7 @@ const CATALOG={
   NBIS:{name:'Nebius Group',domain:'nebius.com',color:'#052b42',sector:'Cloud IA / Infraestructura GPU',tv:'NASDAQ:NBIS'},
   MELI:{name:'MercadoLibre',domain:'mercadolibre.com',color:'#ffe600',sector:'eCommerce / Fintech (LatAm)'},
   'BRK.B':{name:'Berkshire Hathaway',domain:'berkshirehathaway.com',color:'#002d72',sector:'Holding diversificado (seguros, ferrocarril, energía)',tv:'NYSE:BRK.B'},
+  BAC:{name:'Bank of America',domain:'bankofamerica.com',color:'#012169',sector:'Banca diversificada'},
 };
 const LOGO_DOMAINS={CSU:'csisoftware.com',ASML:'asml.com',AMZN:'amazon.com',MSFT:'microsoft.com',AAPL:'apple.com',GOOGL:'google.com',META:'meta.com',NVDA:'nvidia.com',WDC:'westerndigital.com',AMD:'amd.com',NFLX:'netflix.com',STX:'seagate.com',V:'visa.com'};
 // Variantes de ticker que apuntan a la misma empresa del catálogo (ADR, bolsa local, etc.)
