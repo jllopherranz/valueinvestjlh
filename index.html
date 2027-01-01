@@ -805,9 +805,9 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
   .cartera-name-cell{display:flex;flex-direction:column-reverse;}
   .cartera-co-name{max-width:66px;font-size:8.5px;font-weight:600;color:var(--muted);}
   .cartera-ticker{font-size:12px;font-weight:700;color:var(--text);}
-  /* Peso (%) y rentabilidad, detrás del ticker: en una segunda línea para no alargar la
-     primera y así no empujar el resto de columnas (Precio, Obj. precio…) fuera de pantalla. */
-  .cartera-badges{display:block;margin-top:1px;}
+  /* PILAR ocupaba demasiado junto al ticker: en móvil se queda solo la estrella. */
+  .pilar-badge-txt{display:none;}
+  .pilar-badge{font-size:7px;padding:0 3px;}
   /* «Comparativa entre tus empresas»: la columna Empresa va fija a la izquierda (ver
      .cartera-tbl tr:not(.cart-grp) td:first-child) — cuanto más estrecha, más columnas de
      métricas entran en pantalla antes de tener que desplazar la tabla. */
@@ -10873,11 +10873,12 @@ function renderCartera(){
     <div class="cartera-logo-fallback" style="background:${co.color};display:none;">${k.substring(0,2)}</div>
   </td>
   <td class="cartera-name-cell" style="cursor:pointer;" onclick="setView('analysis');setTimeout(()=>{if(DB['${k}'])switchCo('${k}');},80);" title="Abrir análisis de ${co.name}">
-    <div class="cartera-co-name" title="${co.name}">${shortCoName(co.name)}${isPilar(k)?' <span class="pilar-badge" title="Marcada como empresa PILAR (núcleo de tu cartera)">⭐ PILAR</span>':''}</div>
+    <div class="cartera-co-name" title="${co.name}">${shortCoName(co.name)} ${pesoBadge}</div>
     <div class="cartera-ticker" style="cursor:pointer;" onclick="event.stopPropagation();promptListing('${k}')"
          title="Bolsa: ${m.yfSym}${m.curDet?'':' (divisa deducida del ticker, aún sin confirmar)'} · pulsa para cambiar">${co.ticker}
+      ${isPilar(k)?' <span class="pilar-badge" title="Marcada como empresa PILAR (núcleo de tu cartera)">⭐<span class="pilar-badge-txt"> PILAR</span></span>':''}
       ${m.escalaMal?`<span class="cart-escala" title="El precio (${m.yfSym}) es ${m.escala>=1?m.escala.toFixed(1)+' veces mayor':(1/m.escala).toFixed(1)+' veces menor'} que tu objetivo de precio. Suele significar que la cotización es de otra bolsa o de un ADR (que equivale a varias acciones), y entonces el margen de seguridad no vale. Pulsa para elegir la cotización correcta.">⚠</span>`:''}
-      <span class="cartera-badges">${pesoBadge}${retInline}</span></div>
+      ${retInline}</div>
   </td>
   <td style="text-align:right;">
     <div class="cartera-price" id="cprice-${k}">${fmt(m.price,k)}</div>
