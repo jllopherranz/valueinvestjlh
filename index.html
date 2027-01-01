@@ -798,13 +798,16 @@ input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--navy);
      para que quepan más columnas visibles sin tener que hacer scroll horizontal ── */
   .cartera-tbl th,.cartera-tbl td{padding:4px 5px !important;}
   .cartera-icon-cell{padding-left:5px!important;padding-right:2px!important;}
-  .cartera-logo,.cartera-logo-fallback{width:27px !important;height:27px !important;border-radius:6px;font-size:10px;}
+  .cartera-logo,.cartera-logo-fallback{width:25px !important;height:25px !important;border-radius:6px;font-size:9.5px;}
   /* El ticker (p.ej. "MSFT") se reconoce más rápido que el nombre completo, que casi siempre
      queda cortado ("Micros..."); en móvil invertimos el peso visual: ticker grande arriba,
      nombre pequeño y secundario debajo — y el logo crece a juego para compensar la fila. */
   .cartera-name-cell{display:flex;flex-direction:column-reverse;}
   .cartera-co-name{max-width:66px;font-size:8.5px;font-weight:600;color:var(--muted);}
-  .cartera-ticker{font-size:13px;font-weight:800;color:var(--text);}
+  .cartera-ticker{font-size:12px;font-weight:700;color:var(--text);}
+  /* Peso (%) y rentabilidad, detrás del ticker: en una segunda línea para no alargar la
+     primera y así no empujar el resto de columnas (Precio, Obj. precio…) fuera de pantalla. */
+  .cartera-badges{display:block;margin-top:1px;}
   /* «Comparativa entre tus empresas»: la columna Empresa va fija a la izquierda (ver
      .cartera-tbl tr:not(.cart-grp) td:first-child) — cuanto más estrecha, más columnas de
      métricas entran en pantalla antes de tener que desplazar la tabla. */
@@ -10874,7 +10877,7 @@ function renderCartera(){
     <div class="cartera-ticker" style="cursor:pointer;" onclick="event.stopPropagation();promptListing('${k}')"
          title="Bolsa: ${m.yfSym}${m.curDet?'':' (divisa deducida del ticker, aún sin confirmar)'} · pulsa para cambiar">${co.ticker}
       ${m.escalaMal?`<span class="cart-escala" title="El precio (${m.yfSym}) es ${m.escala>=1?m.escala.toFixed(1)+' veces mayor':(1/m.escala).toFixed(1)+' veces menor'} que tu objetivo de precio. Suele significar que la cotización es de otra bolsa o de un ADR (que equivale a varias acciones), y entonces el margen de seguridad no vale. Pulsa para elegir la cotización correcta.">⚠</span>`:''}
-      ${pesoBadge}${retInline}</div>
+      <span class="cartera-badges">${pesoBadge}${retInline}</span></div>
   </td>
   <td style="text-align:right;">
     <div class="cartera-price" id="cprice-${k}">${fmt(m.price,k)}</div>
