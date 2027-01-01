@@ -95,6 +95,13 @@ Para que una empresa nueva tenga la ficha "mejorada" (no la automática):
    las series financieras (`sales, ebit, fcf...`). Aun así tiene que ser real y verificable, no
    inventado — igual que el resto de `FICHA`.
 5. Verifica con `node --check` (regla de oro 3) y mira la pestaña Resumen de esa empresa en el navegador.
+6. **Mantenimiento periódico (revisión semanal):** en cada sesión de revisión semanal, comprueba si
+   las fichas de las empresas que el usuario tiene **en Cartera o en Seguimiento** (no el `CATALOG`
+   completo — ese puede quedarse como esté) citan un trimestre/cifra que ya ha caducado (p. ej.
+   `descRich`/`catalysts`/`risks` mencionan "3T 2025" y ya se ha publicado el trimestre siguiente, o
+   `lastQ`/`nextQ` apuntan a resultados antiguos). Si detectas una ficha desactualizada, propón al
+   usuario una actualización concreta (con fuente) y espera su aprobación antes de tocar `index.html`,
+   igual que con cualquier otro hallazgo de la revisión semanal.
 - **Estado global** (≈1420): `co` (empresa activa), `price`, `curTab`, `tEVF/tPER/tEVE/tEVEI` (múltiplos
   objetivo activos), `_projSource` ('sheet'|'auto'), `_projManual`, `_webProj`, `BUILTIN_KEYS`.
 
